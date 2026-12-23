@@ -6,9 +6,12 @@ Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
 > [!WARNING]
-> The Python port and the wiki were made with the help of Claude, an AI model from
-> Anthropic. They may contain mistakes. Where they differ from the published papers
-> or the original Matlab programs, trust the originals.
+> This Python port from the original Matlab and Simulink programs and the wiki were
+> automatically created by Claude, an AI model from Anthropic, with Robin T. Bye
+> guiding the process. Claude has run the code and its automatic tests, but the
+> authors have not yet run and tested it themselves. The code and the wiki may
+> contain mistakes. Where they differ from the published papers or the original
+> programs, trust the originals.
 
 ## The papers
 
