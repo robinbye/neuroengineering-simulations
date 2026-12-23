@@ -27,7 +27,9 @@ Each wiki page has a summary and shows how to reproduce the figures. The
 ## The figures
 
 All the simulation figures, as redrawn by the Python code. The 2022 paper has no
-simulations.
+simulations. It is included because it completes the series: it uses the theory
+from the 2018 and 2021 papers to explain published experiments on afterimages,
+and why objects seem to keep their size as their distance changes.
 
 ### Figure 6 of the 2015 paper
 
