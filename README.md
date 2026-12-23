@@ -61,7 +61,7 @@ simulations. It is included because it completes the series: it uses the theory
 from the 2018 and 2021 papers to explain published experiments on afterimages,
 and why objects seem to keep their size as their distance changes.
 
-### Figure 6 of the 2015 paper
+### Figure 6 of the 2015 paper (reproduced in Python)
 
 ![Four panels with curved grids of arm movements](src/python/output/hms2015_fig6.png)
 
@@ -70,7 +70,7 @@ Free-motion paths of a two-joint arm. The grid in (a, b) is square in the plane 
 From Neilson, Neilson & Bye (2015), paper 1 above:
 [doi:10.1016/j.humov.2015.08.010](https://doi.org/10.1016/j.humov.2015.08.010) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2015-Geodesic-synergies) · [script](src/python/figures/hms2015_fig6.py)
 
-### Figure 5 of the 2018 paper
+### Figure 5 of the 2018 paper (reproduced in Python)
 
 ![Four panels with lines, circles and spirals around the observer](src/python/output/vision2018_fig5.png)
 
@@ -79,7 +79,7 @@ Paths that look straight to an observer at (0, 0), starting 1 m away (a, c) and 
 From Neilson, Neilson & Bye (2018), paper 2 above:
 [doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig5.py)
 
-### Figure 6 of the 2018 paper
+### Figure 6 of the 2018 paper (reproduced in Python)
 
 ![Two spheres made of great circles](src/python/output/vision2018_fig6.png)
 
@@ -88,7 +88,7 @@ Paths that start at right angles to the line of sight stay on a sphere around th
 From Neilson, Neilson & Bye (2018), paper 2 above:
 [doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig6.py)
 
-### Figure 7 of the 2018 paper
+### Figure 7 of the 2018 paper (reproduced in Python)
 
 ![A curved surface of paths next to part of a sphere](src/python/output/vision2018_fig7.png)
 
@@ -97,7 +97,7 @@ Paths that start in a plane tilted from the line of sight (a), compared with par
 From Neilson, Neilson & Bye (2018), paper 2 above:
 [doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig7.py)
 
-### Figure 4 of the 2021 paper
+### Figure 4 of the 2021 paper (reproduced in Python)
 
 ![The same grid in three different spaces](src/python/output/vision2021_fig4.png)
 
