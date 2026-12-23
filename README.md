@@ -8,8 +8,10 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 > [!WARNING]
 > This Python port from the original Matlab and Simulink programs and the wiki were
 > automatically created by Claude, an AI model from Anthropic, with
-> [Robin T. Bye](https://github.com/robinbye) guiding the process. Claude has run the code and its automatic tests, but the
-> authors have not yet run and tested it themselves. The code and the wiki may
+> [Robin T. Bye](https://github.com/robinbye) guiding the process. Claude has run the code and its automatic tests, and
+> all of them pass. The arm movements agree with the saved Matlab curves to within
+> rounding error, and the paths in visual space to within 0.04 %
+> ([details](#how-well-the-python-version-matches)). The authors have not yet run and tested the code themselves. The code and the wiki may
 > contain mistakes. Where they differ from the published papers or the original
 > programs, trust the originals.
 
@@ -105,6 +107,26 @@ The same grid of arm movements in joint angles (a), as positions of the hand (b)
 
 From Neilson, Neilson & Bye (2021), paper 3 above:
 [doi:10.3390/vision5020026](https://doi.org/10.3390/vision5020026) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2021-Synergy-selection) · [script](src/python/figures/vision2021_fig4.py)
+
+## How well the Python version matches
+
+All 26 automatic tests pass. The main ones compare the results with the original
+Matlab curves and with the mathematics:
+
+| What is compared | With what | Largest difference |
+|---|---|---|
+| Arm: every curve in Figure 6 (2015) and Figure 4 (2021) | the curves saved in Matlab | 2 × 10⁻¹³, which is rounding error |
+| Visual space: every set of paths in Figures 5 to 7 (2018) | an exact formula for the equations | 0.00004 % |
+| Visual space: five saved Matlab figures | the curves saved in Matlab | 0.04 % |
+
+The 0.04 % comes from Matlab's own step-by-step solution, which was run with a
+looser tolerance: the exact formula differs from the Matlab curves by the same
+amount. Other tests check the arm's geometry, the conversions between coordinates, and
+that the arm's kinetic energy becomes constant as the time step shrinks, as it
+should on a geodesic.
+
+The tests show that the Python code solves the same equations as the Matlab
+programs. They do not test the theory itself.
 
 ## Contents
 
