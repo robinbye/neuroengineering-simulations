@@ -64,6 +64,9 @@ simulations. It is included because it completes the series: it uses the theory
 from the 2018 and 2021 papers to explain published experiments on afterimages,
 and why objects seem to keep their size as their distance changes.
 
+**[Turn the 3D figures yourself](https://robinbye.github.io/neuroengineering-simulations/)**: Figures 6 and 7 of the 2018 paper and
+Figure 4 (c) of the 2021 paper can be turned and zoomed in the browser.
+
 ### Figure 6 of the 2015 paper (reproduced in Python)
 
 ![Four panels with curved grids of arm movements](src/python/output/hms2015_fig6.png)
@@ -89,7 +92,7 @@ From Neilson, Neilson & Bye (2018), paper 2 above:
 Paths that start at right angles to the line of sight stay on a sphere around the observer.
 
 From Neilson, Neilson & Bye (2018), paper 2 above:
-[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig6.py)
+[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig6.py) · [turn it in 3D](https://robinbye.github.io/neuroengineering-simulations/#sphere)
 
 ### Figure 7 of the 2018 paper (reproduced in Python)
 
@@ -98,7 +101,7 @@ From Neilson, Neilson & Bye (2018), paper 2 above:
 Paths that start in a plane tilted from the line of sight (a), compared with part of the sphere from Figure 6 (b).
 
 From Neilson, Neilson & Bye (2018), paper 2 above:
-[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig7.py)
+[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig7.py) · [turn it in 3D](https://robinbye.github.io/neuroengineering-simulations/#tilted)
 
 ### Figure 4 of the 2021 paper (reproduced in Python)
 
@@ -107,11 +110,11 @@ From Neilson, Neilson & Bye (2018), paper 2 above:
 The same grid of arm movements in joint angles (a), as positions of the hand (b), and as the hand is seen by the eye (c).
 
 From Neilson, Neilson & Bye (2021), paper 3 above:
-[doi:10.3390/vision5020026](https://doi.org/10.3390/vision5020026) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2021-Synergy-selection) · [script](src/python/figures/vision2021_fig4.py)
+[doi:10.3390/vision5020026](https://doi.org/10.3390/vision5020026) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2021-Synergy-selection) · [script](src/python/figures/vision2021_fig4.py) · [turn (c) in 3D](https://robinbye.github.io/neuroengineering-simulations/#arm)
 
 ## How well the Python version matches
 
-All 26 automatic tests pass. The main ones compare the results with the original
+All 27 automatic tests pass. The main ones compare the results with the original
 Matlab curves and with the mathematics:
 
 | What is compared | With what | Largest difference |
@@ -135,6 +138,7 @@ programs. They do not test the theory itself.
   how to reproduce the figures
 * [`src/python`](src/python/README.md): the simulations in Python, with one
   script for each paper figure. Start here to run something
+* [`docs`](docs): the web page with the interactive 3D figures
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
 
@@ -142,6 +146,9 @@ programs. They do not test the theory itself.
 
 Copyright © Robin T. Bye. Licensed under the EUPL, version 1.2. See
 [`LICENSE`](LICENSE).
+
+The file `docs/vendor/plotly-gl3d.min.js` is [Plotly.js](https://plotly.com/javascript/),
+Copyright Plotly, Inc., under the [MIT licence](docs/vendor/plotly-LICENSE.txt).
 
 The images in `src/python/output/compare` contain published figures from *Vision*
 by Neilson, Neilson and Bye, which are licensed under
