@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive 3D figures</title>
+<meta name="description" content="Turn and zoom the 3D figures from the Riemannian Geometry Theory of human movement and visual perception by Neilson, Neilson and Bye.">
+<style>
+:root { color-scheme: light; --ink: #16181d; --soft: #555b66; --rule: #d9dce1; --link: #0b4fb3; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+header { padding-top: 32px; }
+h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 23px; line-height: 1.25; margin: 0 0 6px; }
+p { max-width: 70ch; margin: 0 0 12px; }
+a { color: var(--link); }
+section { border-top: 1px solid var(--rule); padding: 28px 0 32px; margin-top: 24px; }
+.source { color: var(--soft); font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 8px; }
+button { font: inherit; font-size: 15px; min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid #9aa1ad; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+button:hover { background: #f0f2f5; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; font-size: 15px; }
+input { width: 18px; height: 18px; margin: 0; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 20px; }
+figure { margin: 0; }
+figcaption { font-size: 15px; max-width: 60ch; }
+.plot { height: min(520px, 100vw, 80vh); cursor: grab; }
+.plot:active { cursor: grabbing; }
+.wide .plot { height: min(520px, 90vw, 80vh); }
+.plot.failed { height: auto; padding: 24px; background: #f0f2f5; cursor: auto; }
+footer { border-top: 1px solid var(--rule); padding-top: 20px; padding-bottom: 40px; color: var(--soft); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+<h1>Interactive 3D figures</h1>
+<p>Drag a figure to turn it, and use the + and − buttons to zoom. Point at or tap a dot to read its values. The curves are those in the still figures of the <a href="https://github.com/robinbye/neuroengineering-simulations">simulation repository</a> for the Riemannian Geometry Theory of Human Movement and Visual Perception.</p>
+<noscript><p><strong>This page needs JavaScript.</strong> The <a href="https://github.com/robinbye/neuroengineering-simulations#the-figures">still figures</a> do not.</p></noscript>
+</header>
+<main>
+<section id="sphere">
+<h2>Paths at right angles to the line of sight stay on a sphere</h2>
+<p>The observer is the large dot in the centre, and the arrow shows the line of sight to the starting point 5 m away. Each curve looks straight to the observer. The small dots are 0.5 s apart.</p>
+<p class="source">Figure 6, Neilson, Neilson &amp; Bye (2018), <a href="https://doi.org/10.3390/vision2040043">doi:10.3390/vision2040043</a> · <a href="https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception">about the paper</a></p>
+<div class="controls"></div>
+<div class="panels">
+<figure><div class="plot" id="sphere-a" role="group" aria-label="3D figure: curves on a sphere, starting level with the eye"></div><figcaption>(a) The starting point is level with the eye.</figcaption></figure>
+<figure><div class="plot" id="sphere-b" role="group" aria-label="3D figure: curves on a sphere, starting 45 degrees above the eye"></div><figcaption>(b) The starting point is raised by 45°.</figcaption></figure>
+</div>
+</section>
+<section id="tilted">
+<h2>Paths that start in a tilted plane leave the sphere</h2>
+<p>Both panels start from the same point, 5 m away and raised by 45°. As in the published figure, curves are cut off at the edges of the box.</p>
+<p class="source">Figure 7, Neilson, Neilson &amp; Bye (2018), <a href="https://doi.org/10.3390/vision2040043">doi:10.3390/vision2040043</a> · <a href="https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception">about the paper</a></p>
+<div class="controls"></div>
+<div class="panels">
+<figure><div class="plot" id="tilted-a" role="group" aria-label="3D figure: curves that leave the sphere"></div><figcaption>(a) The paths start in the vertical <i>xz</i> plane, which is tilted from the line of sight.</figcaption></figure>
+<figure><div class="plot" id="tilted-b" role="group" aria-label="3D figure: curves on part of the sphere"></div><figcaption>(b) The paths start at right angles to the line of sight, and form part of the sphere above.</figcaption></figure>
+</div>
+</section>
+<section id="arm" class="wide">
+<h2>Arm movements as the eye sees them</h2>
+<p>A grid of free-motion paths of the hand, placed by its direction from the eye (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of its distance <i>r</i>. The black dot is where the hand starts. The thick red and blue curves are the two main movements, with arrows in the forward direction. The thin red and blue curves cross at the grey dot.</p>
+<p class="source">Figure 4 (c), Neilson, Neilson &amp; Bye (2021), <a href="https://doi.org/10.3390/vision5020026">doi:10.3390/vision5020026</a> · <a href="https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2021-Synergy-selection">about the paper</a></p>
+<div class="controls"></div>
+<div class="panels">
+<figure><div class="plot" id="perceived" role="group" aria-label="3D figure: grid of arm movements in perceived space"></div></figure>
+</div>
+</section>
+</main>
+<footer>
+<p>In honour of the late Peter D. Neilson and his wife Megan D. Neilson.</p>
+<p>This page and the Python code behind it were automatically created by Claude, an AI model from Anthropic, with Robin T. Bye guiding the process. The authors have not yet tested them. Where they differ from the published papers, trust the papers.</p>
+<p>Drawn with <a href="https://plotly.com/javascript/">Plotly.js</a> (<a href="vendor/plotly-LICENSE.txt">MIT licence</a>).</p>
+</footer>
+<script src="vendor/plotly-gl3d.min.js"></script>
+<script src="figures.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

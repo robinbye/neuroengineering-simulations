@@ -24,6 +24,7 @@ from geodesics.visual import cartesian_to_gaze
 
 RED, BLUE = "#E00000", "#0000E0"
 HIGHLIGHT = 4  # index of the coloured grid line, 400 ms from the centre
+HAND = np.array([0.0, 0.33])  # m, from the shoulder
 SHOULDER_FROM_EYE = np.array([0.21, 0.0, -0.18])  # m
 
 
@@ -48,29 +49,40 @@ def arrowhead(ax, curve, colour):
                                 shrinkA=0, shrinkB=0))
 
 
-def draw_grids(ax, grids, view):
-    """Black grid lines, then the coloured ones on top."""
+def simulate_grids(arm):
+    """The two grids and the joint angles of the black and the grey dot."""
+    start = arm.joint_angles(HAND * arm.scale)
+    grids = [geodesic_grid(arm, start, v, 1.0, published_2021_nodes=True)
+             for v in [(0.5, 0.0), (0.0, 0.5)]]
+    second = crossing(grids[0].lines[HIGHLIGHT][0], grids[1].lines[HIGHLIGHT][1])
+    return grids, np.array([start, second])
+
+
+def styled_paths(grids):
+    """Every path in the grids with its colour, line width and layer."""
     for grid, own, other in zip(grids, (RED, BLUE), (BLUE, RED)):
         for i, pair in enumerate(grid.lines):
             if i == 0:
                 continue  # the line through the centre is the other axis
             for p in pair:
-                ax.plot(*view(p).T, color=other if i == HIGHLIGHT else "k",
-                        lw=1.4 if i == HIGHLIGHT else 0.5, zorder=3 if i == HIGHLIGHT else 2)
+                yield (p, other, 1.4, 3) if i == HIGHLIGHT else (p, "k", 0.5, 2)
         for p in grid.axis:
-            ax.plot(*view(p).T, color=own, lw=2.2, zorder=4)
+            yield p, own, 2.2, 4
+
+
+def draw_grids(ax, grids, view):
+    """Black grid lines, then the coloured ones on top."""
+    for p, colour, width, layer in styled_paths(grids):
+        ax.plot(*view(p).T, color=colour, lw=width, zorder=layer)
 
 
 def main(unit="m"):
     use_paper_style()
     arm = Arm.in_unit(unit)
     s = arm.scale
-    hand = np.array([0.0, 0.33]) * s
-    start = arm.joint_angles(hand)
-    grids = [geodesic_grid(arm, start, v, 1.0, published_2021_nodes=True)
-             for v in [(0.5, 0.0), (0.0, 0.5)]]
-    second = crossing(grids[0].lines[HIGHLIGHT][0], grids[1].lines[HIGHLIGHT][1])
-    dots = np.array([start, second])
+    hand = HAND * s
+    grids, dots = simulate_grids(arm)
+    start = dots[0]
     dot_colours = ["k", "0.6"]
 
     fig = plt.figure(figsize=(7.2, 9.6))

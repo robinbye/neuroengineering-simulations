@@ -16,14 +16,19 @@ from geodesics.visual import fan, simulate, tilt_to_gaze
 LIMITS = ((-8, 8), (-5, 5), (-6, 10))
 
 
+def panels():
+    """Starting point and geodesics, shape (k, n, 3), of panels (a) and (b)."""
+    start = (5.0, np.pi / 2, np.pi / 4)
+    for velocities in (fan("xz"), tilt_to_gaze(fan("xz"), start)):
+        yield start, simulate(start, velocities, 8.5).xyz
+
+
 def main():
     use_paper_style()
-    start = (5.0, np.pi / 2, np.pi / 4)
     fig = plt.figure(figsize=(7.2, 4.4))
-    for i, velocities in enumerate((fan("xz"), tilt_to_gaze(fan("xz"), start))):
-        family = simulate(start, velocities, 8.5)
+    for i, (start, xyz) in enumerate(panels()):
         ax = fig.add_subplot(1, 2, i + 1, projection="3d", proj_type="ortho")
-        draw_fan(ax, family.xyz, dot_every=10, limits=LIMITS)
+        draw_fan(ax, xyz, dot_every=10, limits=LIMITS)
         ax.set(xlim=LIMITS[0], ylim=LIMITS[1], zlim=LIMITS[2], xticks=range(-6, 9, 2),
                yticks=range(-4, 5, 2), zticks=range(-6, 11, 2))
         ax.set_box_aspect((16, 10, 16), zoom=1.0)

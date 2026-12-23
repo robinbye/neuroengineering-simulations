@@ -24,6 +24,10 @@ pip install -e ".[test]"
 | Vision 2021, Figure 4 | `python figures/vision2021_fig4.py` | `Vision2021/gtggrid_thetas.m` |
 | The same in centimetres | `python figures/vision2021_fig4.py --unit cm` | `Vision2021/centimeters/` |
 
+The [interactive 3D figures](https://robinbye.github.io/neuroengineering-simulations/) draw their curves from
+`docs/figures.js`. To make that file again, run `python figures/interactive.py`.
+To see the page on your own computer, open `docs/index.html` in a browser.
+
 The images go to `output/`. The images in `output/compare/` show the *Vision*
 figures next to the published ones. To make those again, run
 `python figures/compare.py`, which downloads the published figures (CC BY 4.0,
