@@ -5,8 +5,6 @@
 Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
-![Geodesic grid of a two-joint arm in the plane of the hand and in joint-angle space](src/python/output/hms2015_fig6.png)
-
 > [!WARNING]
 > The Python port and the wiki were made entirely by Claude, an AI model from
 > Anthropic. They may contain mistakes. Where they differ from the published papers
@@ -25,6 +23,56 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
 Each wiki page has a summary and shows how to reproduce the figures. The
 [big picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-picture) explains how the papers fit together.
+
+## The figures
+
+All the simulation figures, as redrawn by the Python code. The 2022 paper has no
+simulations.
+
+### Figure 6 of the 2015 paper
+
+![Four panels with curved grids of arm movements](src/python/output/hms2015_fig6.png)
+
+Free-motion paths of a two-joint arm. The grid in (a, b) is square in the plane of the hand, and the grid in (c, d) is square in joint angles.
+
+From Neilson, Neilson & Bye (2015), paper 1 above:
+[doi:10.1016/j.humov.2015.08.010](https://doi.org/10.1016/j.humov.2015.08.010) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2015-Geodesic-synergies) · [script](src/python/figures/hms2015_fig6.py)
+
+### Figure 5 of the 2018 paper
+
+![Four panels with lines, circles and spirals around the observer](src/python/output/vision2018_fig5.png)
+
+Paths that look straight to an observer at (0, 0), starting 1 m away (a, c) and 5 m away (b, d).
+
+From Neilson, Neilson & Bye (2018), paper 2 above:
+[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig5.py)
+
+### Figure 6 of the 2018 paper
+
+![Two spheres made of great circles](src/python/output/vision2018_fig6.png)
+
+Paths that start at right angles to the line of sight stay on a sphere around the observer.
+
+From Neilson, Neilson & Bye (2018), paper 2 above:
+[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig6.py)
+
+### Figure 7 of the 2018 paper
+
+![A curved surface of paths next to part of a sphere](src/python/output/vision2018_fig7.png)
+
+Paths that start in a plane tilted from the line of sight (a), compared with part of the sphere from Figure 6 (b).
+
+From Neilson, Neilson & Bye (2018), paper 2 above:
+[doi:10.3390/vision2040043](https://doi.org/10.3390/vision2040043) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2018-Visual-perception) · [script](src/python/figures/vision2018_fig7.py)
+
+### Figure 4 of the 2021 paper
+
+![The same grid in three different spaces](src/python/output/vision2021_fig4.png)
+
+The same grid of arm movements in joint angles (a), as positions of the hand (b), and as the hand is seen by the eye (c).
+
+From Neilson, Neilson & Bye (2021), paper 3 above:
+[doi:10.3390/vision5020026](https://doi.org/10.3390/vision5020026) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2021-Synergy-selection) · [script](src/python/figures/vision2021_fig4.py)
 
 ## Contents
 
