@@ -11,8 +11,9 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 > [Robin T. Bye](https://github.com/robinbye) guiding the process. Claude has run the code and its automatic tests, and
 > all of them pass. The arm movements agree with the saved Matlab curves to within
 > rounding error, and the paths in visual space to within 0.04 %
-> ([details](#how-well-the-python-version-matches)). The authors have not yet run and tested the code themselves. The code and the wiki may
-> contain mistakes. Where they differ from the published papers or the original
+> ([details](#how-well-the-python-version-matches)). The authors have not yet run and tested the code themselves. Because the code
+> and the wiki were generated automatically by an AI model, they may contain mistakes
+> that have not been noticed yet. Where they differ from the published papers or the original
 > programs, trust the originals.
 
 ## The papers
