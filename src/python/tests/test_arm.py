@@ -76,7 +76,7 @@ def test_every_curve_of_2015_figure_6():
 
 
 def test_every_curve_of_2021_figure_4():
-    a, c, b = axes_curves("HMS2019/figsFinal/fig4_3.fig")
+    a, c, b = axes_curves("Vision2021/figsFinal/fig4_3.fig")
     grids = [geodesic_grid(ARM, START, w, 1.0, published_2021_nodes=True)
              for w in [(0.5, 0), (0, 0.5)]]
     for view, saved in [(theta, a), (perceived, c), (xy, b)]:

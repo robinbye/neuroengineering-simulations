@@ -59,7 +59,7 @@ def test_tilt_keeps_unit_length_and_is_normal_to_gaze():
      RAISED_5M, "xz", 15.7),
 ])
 def test_saved_matlab_curves(path, start, plane, duration):
-    (saved,) = axes_curves(f"JNE2018/{path}.fig")
+    (saved,) = axes_curves(f"Vision2018/{path}.fig")
     saved = np.array(saved[::2])  # each curve is followed by its dots
     ours = simulate(start, fan(plane), duration, dt=0.1).xyz
     assert saved.shape == ours.shape

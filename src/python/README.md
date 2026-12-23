@@ -18,11 +18,11 @@ pip install -e ".[test]"
 | Figure | Command | Matlab original (in `src/matlab`) |
 |---|---|---|
 | Human Movement Science 2015, Figure 6 | `python figures/hms2015_fig6.py` | `HMS2015/gtggrid_hv.m` |
-| Vision 2018, Figure 5 | `python figures/vision2018_fig5.py` | `JNE2018/fig5plot.m` |
-| Vision 2018, Figure 6 | `python figures/vision2018_fig6.py` | `JNE2018/fig6plot.m` |
-| Vision 2018, Figure 7 | `python figures/vision2018_fig7.py` | `JNE2018/fig7plotSC.m` |
-| Vision 2021, Figure 4 | `python figures/vision2021_fig4.py` | `HMS2019/gtggrid_thetas.m` |
-| The same in centimetres | `python figures/vision2021_fig4.py --unit cm` | `HMS2019/centimeters/` |
+| Vision 2018, Figure 5 | `python figures/vision2018_fig5.py` | `Vision2018/fig5plot.m` |
+| Vision 2018, Figure 6 | `python figures/vision2018_fig6.py` | `Vision2018/fig6plot.m` |
+| Vision 2018, Figure 7 | `python figures/vision2018_fig7.py` | `Vision2018/fig7plotSC.m` |
+| Vision 2021, Figure 4 | `python figures/vision2021_fig4.py` | `Vision2021/gtggrid_thetas.m` |
+| The same in centimetres | `python figures/vision2021_fig4.py --unit cm` | `Vision2021/centimeters/` |
 
 The images go to `output/`. The images in `output/compare/` show the *Vision*
 figures next to the published ones. To make those again, run

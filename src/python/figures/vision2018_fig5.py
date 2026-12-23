@@ -3,7 +3,7 @@
 Geodesics of perceived space that start in the horizontal plane, (a, c) 1 m
 and (b, d) 5 m from the egocentre. Dots mark 500 ms intervals. Arrows in (c)
 and (d) are the unit-length initial velocities.
-Matlab original: src/matlab/JNE2018/fig5plot.m
+Matlab original: src/matlab/Vision2018/fig5plot.m
 """
 
 import matplotlib.pyplot as plt

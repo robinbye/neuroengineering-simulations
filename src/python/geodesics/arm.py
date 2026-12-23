@@ -161,7 +161,7 @@ def geodesic_grid(arm: Arm, theta0, theta_dot0, duration: float,
     plane of the hand (``turn="hand"``).
 
     ``published_2021_nodes`` reproduces the node positions of the 2021 Figure
-    4. An indexing slip in ``HMS2019/gtggrid_theta*.m`` starts the grid lines
+    4. An indexing slip in ``Vision2021/gtggrid_theta*.m`` starts the grid lines
     on the backward half at 90, 190, ... ms instead of 100, 200, ... ms.
     """
     if turn not in ("joint", "hand"):

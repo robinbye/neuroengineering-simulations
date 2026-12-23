@@ -7,8 +7,8 @@ the left of the shoulder and 0.18 m above the plane of the arm.
     python figures/vision2021_fig4.py             metres, as published
     python figures/vision2021_fig4.py --unit cm   centimetres
 
-Matlab originals: src/matlab/HMS2019/gtggrid_thetas.m, and the scripts in
-src/matlab/HMS2019/centimeters for the centimetre version, which draws every
+Matlab originals: src/matlab/Vision2021/gtggrid_thetas.m, and the scripts in
+src/matlab/Vision2021/centimeters for the centimetre version, which draws every
 line in black.
 """
 

@@ -3,7 +3,7 @@
 Geodesics that start at right angles to the line of gaze stay on a sphere
 around the egocentre. The starting point is 5 m away, (a) level with the eye
 and (b) raised by 45 degrees. Dots mark 500 ms intervals.
-Matlab original: src/matlab/JNE2018/fig6plot.m
+Matlab original: src/matlab/Vision2018/fig6plot.m
 """
 
 import matplotlib.pyplot as plt

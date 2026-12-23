@@ -3,7 +3,7 @@
 Geodesics from a point 5 m away and raised by 45 degrees. (a) Initial
 velocities in the vertical xz plane, which is tilted from the line of gaze.
 (b) Initial velocities at right angles to the line of gaze, as in Figure 6b.
-Matlab original: src/matlab/JNE2018/fig7plotSC.m
+Matlab original: src/matlab/Vision2018/fig7plotSC.m
 """
 
 import matplotlib.pyplot as plt
