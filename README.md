@@ -11,3 +11,13 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
   script for each paper figure. Start here to run something
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
+
+## Licence
+
+Copyright © Robin T. Bye. Licensed under the EUPL, version 1.2. See
+[`LICENSE`](LICENSE).
+
+The images in `src/python/output/compare` contain published figures from *Vision*
+by Neilson, Neilson and Bye, which are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The papers are listed in
+[`Publications`](Publications/README.md).
