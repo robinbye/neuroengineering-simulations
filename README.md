@@ -1,6 +1,6 @@
 *This repository is in honour of the late Peter D. Neilson and his wife Megan D. Neilson.*
 
-# Riemannian geometry of movement and vision: simulations
+# The Riemannian Geometry Theory of Human Movement and Visual Perception
 
 Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
