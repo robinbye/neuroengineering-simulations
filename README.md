@@ -22,7 +22,7 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
    [doi:10.3390/vision6020037](https://doi.org/10.3390/vision6020037) · [wiki page](https://github.com/robinbye/neuroengineering-simulations/wiki/Paper-2022-Afterimages)
 
 Each wiki page has a summary and shows how to reproduce the figures. The
-[big picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-picture) explains how the papers fit together.
+[Big Picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-picture) explains how the papers fit together.
 
 ## The figures
 
