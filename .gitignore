@@ -1,0 +1,8 @@
+*.zip
+*.pdf
+*.asv
+*.m~
+*.autosave
+*.slxc
+
+**/slprj/

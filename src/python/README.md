@@ -1,0 +1,73 @@
+# Geodesic simulations in Python
+
+A Python version of the simulations in `src/matlab`. It needs neither Matlab
+nor Simulink, and it recreates the simulation figures in the papers.
+
+## Setup
+
+You need Python 3.10 or newer. From this folder:
+
+```
+python3 -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -e ".[test]"
+```
+
+## Make the figures
+
+| Figure | Command | Matlab original (in `src/matlab`) |
+|---|---|---|
+| Human Movement Science 2015, Figure 6 | `python figures/hms2015_fig6.py` | `HMS2015/gtggrid_hv.m` |
+| Vision 2018, Figure 5 | `python figures/vision2018_fig5.py` | `JNE2018/fig5plot.m` |
+| Vision 2018, Figure 6 | `python figures/vision2018_fig6.py` | `JNE2018/fig6plot.m` |
+| Vision 2018, Figure 7 | `python figures/vision2018_fig7.py` | `JNE2018/fig7plotSC.m` |
+| Vision 2021, Figure 4 | `python figures/vision2021_fig4.py` | `HMS2019/gtggrid_thetas.m` |
+| The same in centimetres | `python figures/vision2021_fig4.py --unit cm` | `HMS2019/centimeters/` |
+
+The images go to `output/`. The images in `output/compare/` show the *Vision*
+figures next to the published ones. To make those again, run
+`python figures/compare.py`, which downloads the published figures (CC BY 4.0,
+see [`Publications`](../../Publications/README.md)). The 2015 figure has no such image, because that paper is not open access.
+
+## Run the tests
+
+```
+pytest
+```
+
+The arm model is compared with every grid line stored in the saved Matlab
+figures for 2015 and 2021. The visual-space model is compared with an exact
+formula and with saved Matlab figures.
+
+## Use the models
+
+```python
+from geodesics.arm import Arm, simulate
+
+arm = Arm.in_unit("cm")                 # or "m"
+start = arm.joint_angles((0, 33))       # hand 33 cm in front of the shoulder
+path = simulate(arm, start, (0.5, 0.0), duration=1.0)
+print(path.xy[-1])                      # where the hand ends up, in cm
+```
+
+* `geodesics/arm.py`: the two-link arm, single paths and geodesic grids
+* `geodesics/visual.py`: geodesics in perceived visual space
+* `geodesics/plotting.py`: drawing helpers for the figures
+
+## Good to know
+
+* **50 ms steps in the arm model.** The Simulink model updates the
+  acceleration only every 50 ms. The Python version does the same by default,
+  because the published figures depend on it. In the cases checked, this moved
+  the hand by less than 1 mm after 1 s. Use a smaller `hold` in `simulate`
+  to come closer to the true geodesic.
+* **Grid spacing in the 2021 Figure 4.** The Matlab scripts start the grid
+  lines on the backward half at 90, 190, ... ms instead of 100, 200, ... ms,
+  because of an indexing slip. `published_2021_nodes=True` keeps this so that
+  the figure matches the paper. Leave it out to get even spacing.
+* **Starting velocities in the visual-space model.** They have unit length, as
+  the 2018 paper says and as `simspherical.m` does. Some older Matlab scripts
+  scale them differently.
+* **Centimetre version.** No saved or published figure was found for it, so it is
+  checked against the metre version. The Matlab scripts label its axes in m;
+  the Python figure uses cm.
