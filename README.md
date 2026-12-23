@@ -30,7 +30,7 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 Each wiki page has a summary and shows how to reproduce the figures. The
 [Big Picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-picture) explains how the papers fit together.
 
-## Beyond arms and eyes
+## Why it matters: beyond arms and eyes
 
 The Riemannian Geometry Theory (RGT) uses one recipe: choose a space, give it a
 metric, and find its geodesics. Nothing in that recipe is special to arms or
