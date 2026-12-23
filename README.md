@@ -24,6 +24,33 @@ four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 Each wiki page has a summary and shows how to reproduce the figures. The
 [Big Picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-picture) explains how the papers fit together.
 
+## Beyond arms and eyes
+
+The Riemannian Geometry Theory (RGT) uses one recipe: choose a space, give it a
+metric, and find its geodesics. Nothing in that recipe is special to arms or
+eyes. The authors suggest extending it to touch, hearing, speech and learning
+in infancy.
+
+**Robotics** is the closest neighbour. A robot also has a mass-inertia matrix.
+When that matrix is used as the metric, geodesics are the robot's motions when
+no gravity or other outside forces act on it. Roboticists already build on this:
+
+* Klein, Jaquier, Meixner and Asfour ([2022](https://arxiv.org/abs/2208.01372))
+  take up the geodesic synergy hypothesis of paper 1. They split recorded human
+  arm movements into geodesic synergies, and found that these predict the arm's
+  posture better than straight lines in joint space. They then transferred a
+  waving movement to a humanoid robot. They note that the hypothesis had yet to
+  be tested experimentally for the whole body.
+* Jaquier and Asfour ([2022](https://arxiv.org/abs/2209.15539)) propose the same
+  geometry for linking what a robot perceives to how it moves, and cite paper 3
+  as an inspiration.
+* [*Riemannian Manifolds in Robot Learning, Optimization, and Control*](https://github.com/Riemannian-Robotics/Book),
+  a book edited by [Noémie Jaquier](https://njaquier.ch) and Leonel Rozo, covers
+  the wider field. The preprint is free to download.
+
+The [Big Picture](https://github.com/robinbye/neuroengineering-simulations/wiki/Big-Picture#how-it-generalises)
+says more, and has a short function that finds geodesics for any metric.
+
 ## The figures
 
 All the simulation figures, as redrawn by the Python code. The 2022 paper has no
