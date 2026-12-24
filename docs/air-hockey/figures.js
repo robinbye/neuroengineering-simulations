@@ -192,7 +192,7 @@ const Figures = (() => {
   }
 
   /** Perceived size and speed over one round of the path. */
-  function drawChart(view, { samples, now, period, ratio }) {
+  function drawChart(view, { samples, now, period, held, ratio }) {
     const { width, height } = view.canvas;
     view.clearRect(0, 0, width, height);
     const [left, right, top, bottom] = [44 * ratio, 12 * ratio, 28 * ratio, 42 * ratio];
@@ -213,10 +213,17 @@ const Figures = (() => {
     view.fillText("time (s, real time)", (left + width - right) / 2, height - 10 * ratio);
     stroke(view, [[left, y(1)], [width - right, y(1)]], INK, 2 * ratio);
     stroke(view, samples.map((v, i) => [x(period * i / (samples.length - 1)), y(v)]), SEEN, 2.5 * ratio);
+    if (held) { // the puck is held in one place
+      view.setLineDash([6 * ratio, 5 * ratio]);
+      stroke(view, [[left, y(held)], [width - right, y(held)]], SEEN, 1.6 * ratio);
+      view.setLineDash([]);
+    }
     const at = samples[Math.round(now / period * (samples.length - 1))];
-    stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
-    dot(view, [x(now), y(1)], 4.5 * ratio, INK);
-    dot(view, [x(now), y(at)], 5.5 * ratio, SEEN);
+    if (!held) {
+      stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
+      dot(view, [x(now), y(1)], 4.5 * ratio, INK);
+      dot(view, [x(now), y(at)], 5.5 * ratio, SEEN);
+    }
     view.textAlign = "left";
     view.font = `600 ${14 * ratio}px ${FONT}`;
     view.fillStyle = SEEN;
@@ -225,5 +232,96 @@ const Figures = (() => {
     view.fillText("Real", left + 84 * ratio, 12 * ratio);
   }
 
-  return { drawFan, drawPerceived, drawChart };
+  /** Plain axes for a flat drawing. Returns the function that places a point. */
+  function flatAxes(view, [[x0, x1], [y0, y1]], equal, step, names, ratio) {
+    const { width, height } = view.canvas;
+    view.clearRect(0, 0, width, height);
+    const [left, right, top, bottom] = [52 * ratio, 12 * ratio, 12 * ratio, 46 * ratio];
+    let [kx, ky] = [(width - left - right) / (x1 - x0), (height - top - bottom) / (y1 - y0)];
+    if (equal) kx = ky = Math.min(kx, ky);
+    const from = left + (width - left - right - kx * (x1 - x0)) / 2;
+    const to = ([x, y]) => [from + (x - x0) * kx, height - bottom - (y - y0) * ky];
+    view.font = `${13 * ratio}px ${FONT}`;
+    view.textBaseline = "middle";
+    view.fillStyle = "#555b66";
+    const text = (v) => String(Math.round(v * 100) / 100).replace("-", "−");
+    for (let x = Math.ceil(x0 / step - 1e-9) * step; x <= x1 + 1e-9; x += step) {
+      stroke(view, [to([x, y0]), to([x, y1])], "#e6e8eb", ratio);
+      view.textAlign = "center";
+      view.fillText(text(x), to([x, y0])[0], height - bottom + 14 * ratio);
+    }
+    for (let y = Math.ceil(y0 / step - 1e-9) * step; y <= y1 + 1e-9; y += step) {
+      stroke(view, [to([x0, y]), to([x1, y])], "#e6e8eb", ratio);
+      view.textAlign = "right";
+      view.fillText(text(y), to([x0, y])[0] - 8 * ratio, to([x0, y])[1]);
+    }
+    view.textAlign = "center";
+    view.fillText(names[0], (to([x0, y0])[0] + to([x1, y0])[0]) / 2, height - 12 * ratio);
+    view.save();
+    view.translate(to([x0, y0])[0] - 42 * ratio, (to([x0, y0])[1] + to([x0, y1])[1]) / 2);
+    view.rotate(-Math.PI / 2);
+    view.fillText(names[1], 0, 0);
+    view.restore();
+    view.beginPath();
+    view.rect(...to([x0, y1]), kx * (x1 - x0), ky * (y1 - y0));
+    view.save();
+    view.clip(); // drawings stay inside the axes until the caller restores
+    return { to, k: kx };
+  }
+
+  const REACH = "#0f7a45";
+  const EXPECTED = "#c98a00";
+
+  /** The arm and the near end of the table from above, seen from the shoulder. */
+  function drawArmAbove(view, { size, angles, fan, plan, contact, puck, course, target, malletRadius, ratio }) {
+    const { to, k } = flatAxes(view, [[-0.75, 0.55], [-0.12, 0.88]], true, 0.2, ["to the right of the shoulder (m)", "ahead (m)"], ratio);
+    const near = -Arm.shoulder(size)[1] - size.halfLength;
+    const right = size.halfWidth - Arm.SHOULDER[0];
+    const left = -size.halfWidth - Arm.SHOULDER[0];
+    const corners = [[left, near], [right, near], [right, 9], [left, 9]].map(to);
+    stroke(view, corners, TABLE, 2 * ratio, true);
+    view.fillStyle = "rgb(31 95 191 / .1)";
+    view.fill();
+    fan.forEach((curve, i) => stroke(view, curve.map((a) => to(Arm.hand(a))), "#777", (i % 9 ? 0.6 : 1.3) * ratio));
+    stroke(view, course.map(to), PUCK, 1.6 * ratio);
+    if (target) {
+      view.setLineDash([5 * ratio, 4 * ratio]);
+      stroke(view, Array.from({ length: 41 }, (_, i) => to([
+        target[0] + size.puckRadius * Math.cos(i * Math.PI / 20), target[1] + size.puckRadius * Math.sin(i * Math.PI / 20)])), EXPECTED, 2.4 * ratio);
+      view.setLineDash([]);
+      stroke(view, plan.map((a) => to(Arm.hand(a))), REACH, 2.6 * ratio);
+      dot(view, to(contact), 3.5 * ratio, REACH);
+    }
+    const [elbow, hand] = [Arm.elbowAt(angles), Arm.hand(angles)];
+    view.lineCap = view.lineJoin = "round";
+    stroke(view, [[0, 0], elbow, hand].map(to), "rgb(198 142 108 / .85)", 0.06 * k);
+    view.lineCap = "butt";
+    dot(view, to([0, 0]), 5 * ratio, INK);
+    dot(view, to(elbow), 5 * ratio, INK);
+    view.globalAlpha = 0.85;
+    dot(view, to(hand), malletRadius * k, "#1c6fd1");
+    view.globalAlpha = 1;
+    dot(view, to(puck), size.puckRadius * k, PUCK);
+    view.restore();
+  }
+
+  /** The same movement as a path through the arm's postures. */
+  function drawJoints(view, { angles, fan, plan, ratio }) {
+    const degrees = (a) => a.map((v) => v * 180 / Math.PI);
+    const { to } = flatAxes(view, [[-30, 110], [20, 160]], true, 20, ["shoulder angle (°)", "elbow angle (°)"], ratio);
+    const at = (a) => to(degrees(a));
+    fan.forEach((curve, i) => stroke(view, curve.map(at), "#777", (i % 9 ? 0.6 : 1.3) * ratio));
+    if (plan) {
+      view.setLineDash([5 * ratio, 4 * ratio]);
+      stroke(view, [at(plan[0]), at(plan.at(-1))], INK, 1.4 * ratio);
+      view.setLineDash([]);
+      stroke(view, plan.map(at), REACH, 2.6 * ratio);
+      dot(view, at(plan[0]), 4 * ratio, INK);
+      dot(view, at(plan.at(-1)), 4 * ratio, REACH);
+    }
+    dot(view, at(angles), 6 * ratio, "#1c6fd1");
+    view.restore();
+  }
+
+  return { drawFan, drawPerceived, drawChart, drawArmAbove, drawJoints };
 })();

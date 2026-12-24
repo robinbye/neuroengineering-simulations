@@ -175,7 +175,7 @@ const Room = (() => {
   }
 
   /** The table. Its group's origin is the middle of the playing surface. */
-  function table({ scale, halfWidth: hw, halfLength: hl, height }) {
+  function table({ scale, halfWidth: hw, halfLength: hl, height }, withMallets) {
     const goal = 0.15 * scale; // half its width
     const group = new THREE.Group();
     const rim = new THREE.Group();
@@ -203,6 +203,7 @@ const Room = (() => {
         leg.scale.z = 0.99;
         solid(upright(new THREE.CylinderGeometry(0.045, 0.055, 0.03, 24)), metal, [x * (hw - 0.03), side * (hl - 0.12), -height + 0.015], group);
       }
+      if (!withMallets) continue;
       const handle = mallet(side < 0 ? "#1c6fd1" : "#1d9a63", [0, side * 0.93 * scale]);
       handle.scale.setScalar(scale);
       group.add(handle);
@@ -218,6 +219,50 @@ const Room = (() => {
     return mesh;
   }
 
+  /** A limb of fixed length that can be moved, for the arm that hits the puck. */
+  function movingLimb(material, length, r1, r2, parent) {
+    const group = new THREE.Group();
+    solid(upright(new THREE.CylinderGeometry(r2, r1, length, 24)), material, [0, 0, length / 2], group);
+    solid(new THREE.SphereGeometry(r1, 24, 16), material, [0, 0, 0], group);
+    solid(new THREE.SphereGeometry(r2, 24, 16), material, [0, 0, length], group);
+    parent.add(group);
+    return (from, to) => {
+      const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+      group.position.copy(a);
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.sub(a).normalize());
+    };
+  }
+
+  /** The arm of the 2015 paper, with a mallet. Its joints lie in one horizontal plane. */
+  function playingArm(size) {
+    const group = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: "#c68e6c", roughness: 0.6 });
+    const shirt = new THREE.MeshStandardMaterial({ color: "#7d2f3c", roughness: 0.85 });
+    const upper = movingLimb(shirt, Arm.L1, 0.056, 0.044, group);
+    const fore = movingLimb(skin, Arm.L2 - 0.07, 0.041, 0.027, group);
+    const fist = solid(new THREE.SphereGeometry(0.044, 24, 16), skin, [0, 0, 0], group);
+    fist.scale.set(0.95, 1, 0.75);
+    const fingers = Array.from({ length: 4 }, () => solid(new THREE.CapsuleGeometry(0.0095, 0.03, 6, 12), skin, [0, 0, 0], group));
+    const held = mallet("#1c6fd1", [0, 0]);
+    held.scale.set(size.scale, size.scale, 1);
+    group.add(held);
+    group.pose = (shoulder, elbow, hand) => {
+      upper(shoulder, elbow);
+      fore(elbow, hand);
+      const along = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+      const back = (d, side, up) => [
+        hand[0] + d * Math.cos(along) - side * Math.sin(along), hand[1] + d * Math.sin(along) + side * Math.cos(along), hand[2] + up];
+      fist.position.set(...back(-0.022, 0, 0.004));
+      fist.rotation.z = along;
+      fingers.forEach((finger, i) => {
+        finger.position.set(...back(0.016 - 0.004 * Math.abs(i - 1.5), (i - 1.5) * 0.017, -0.008));
+        finger.rotation.set(Math.PI / 2, 0, 0);
+      });
+      held.position.set(hand[0], hand[1], hand[2] - Arm.ARM_HEIGHT + 0.001);
+    };
+    return group;
+  }
+
   function limb(material, from, to, r1, r2, parent) {
     const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
     const along = b.clone().sub(a);
@@ -227,8 +272,11 @@ const Room = (() => {
     solid(new THREE.SphereGeometry(r2, 24, 16), material, to, parent);
   }
 
-  /** The observer, with the egocentre at the origin. Low eyes mean bent knees. */
-  function observer(eyeHeight) {
+  /**
+   * The observer, with the egocentre at the origin. Low eyes mean bent knees. A
+   * player sits on a stool, and the right arm is drawn by playingArm().
+   */
+  function observer(eyeHeight, playing) {
     const group = new THREE.Group();
     const skin = new THREE.MeshStandardMaterial({ color: "#c68e6c", roughness: 0.6 });
     const hair = new THREE.MeshStandardMaterial({ color: "#33261f", roughness: 0.9 });
@@ -256,7 +304,30 @@ const Room = (() => {
     const profile = [[0, 0], [0.15, 0.01], [0.165, 0.08], [0.15, 0.2], [0.17, 0.34], [0.185, 0.44], [0.15, 0.51], [0.06, 0.55], [0, 0.555]]
       .map(([a, b]) => new THREE.Vector2(a, b));
     const smooth = new THREE.SplineCurve(profile).getPoints(40).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
-    solid(upright(new THREE.LatheGeometry(smooth, 48)), shirt, [0, chest, -0.72], group).scale.set(1.08, 0.66, 1);
+    const torso = solid(upright(new THREE.LatheGeometry(smooth, 48)), shirt, [0, chest, playing ? -0.7 : -0.72], group);
+    torso.scale.set(1.08, 0.66, 1);
+    if (playing) torso.rotation.x = -0.12;
+
+    if (playing) {
+      const wood = new THREE.MeshStandardMaterial({ color: "#8a6238", roughness: 0.6 });
+      const seat = -0.78;
+      solid(upright(new THREE.CylinderGeometry(0.19, 0.19, 0.035, 40)), wood, [0, chest, seat], group);
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + i * Math.PI / 2;
+        limb(wood, [0.12 * Math.cos(a), chest + 0.12 * Math.sin(a), seat], [0.17 * Math.cos(a), chest + 0.17 * Math.sin(a), floor], 0.014, 0.012, group);
+      }
+      for (const side of [-1, 1]) {
+        const knee = [side * 0.14, chest + 0.4, -0.66];
+        limb(trousers, [side * 0.095, chest, -0.69], knee, 0.088, 0.062, group);
+        limb(trousers, knee, [side * 0.14, chest + 0.42, floor + 0.08], 0.062, 0.046, group);
+        solid(roundedBox(0.09, 0.26, 0.075, 0.04), shoes, [side * 0.14, chest + 0.475, floor], group);
+      }
+      limb(shirt, [-0.19, chest + 0.05, -0.22], [-0.25, chest, -0.47], 0.055, 0.045, group);
+      limb(skin, [-0.25, chest, -0.47], [-0.16, chest + 0.2, -0.585], 0.04, 0.03, group);
+      solid(new THREE.SphereGeometry(0.042, 20, 14), skin, [-0.15, chest + 0.235, -0.585], group).scale.set(0.9, 1.2, 0.5);
+      group.traverse((part) => part.layers.set(OBSERVER_LAYER));
+      return group;
+    }
 
     const hip = Math.max(-0.74, floor + 0.12);
     const [thigh, shin] = [0.42, 0.42];
@@ -369,6 +440,7 @@ const Room = (() => {
       gaze: new Ribbons(1, "#ffffff", 1, 0.5),
       real: new Ribbons(8, "#ff4d63", 1.8, 1),
       steady: new Ribbons(64, "#ffc83d", 2.2, 1),
+      reach: new Ribbons(128, "#7dffb0", 2.4, 1),
     };
     for (const part of Object.values(lines)) scene.add(part.mesh);
     lines.gaze.mesh.layers.set(OBSERVER_LAYER);
@@ -378,6 +450,9 @@ const Room = (() => {
       beads[name].frustumCulled = false;
       scene.add(beads[name]);
     }
+    const spot = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 10, 48), new THREE.MeshBasicMaterial({ color: "#ffc83d", toneMapped: false }));
+    scene.add(spot);
+    let arm = null;
     const pull = arrow("#5ee0a0");
     // Seen from the eyes, the arrow would hide the paths behind it.
     pull.traverse((part) => part.layers.set(OBSERVER_LAYER));
@@ -398,16 +473,19 @@ const Room = (() => {
       });
     }
 
-    function arrange(eyeHeight, size) {
-      place.position.set(...Geometry.tableCentre(eyeHeight, size));
-      if (furniture?.scale !== size.scale) {
+    function arrange(eyeHeight, size, centre, playing) {
+      place.position.set(...centre);
+      if (furniture?.scale !== size.scale || furniture.playing !== playing) {
         discard(furniture?.group);
-        furniture = { scale: size.scale, group: table(size) };
+        furniture = { scale: size.scale, playing, group: table(size, !playing) };
         place.add(furniture.group);
         puck.scale.set(size.scale, size.scale, Math.sqrt(size.scale));
+        discard(arm);
+        arm = playing ? playingArm(size) : null;
+        if (arm) scene.add(arm);
       }
       discard(person);
-      person = observer(eyeHeight);
+      person = observer(eyeHeight, playing);
       // Eyes level with the table would see only its raised rim, so leave that out.
       place.getObjectByName("rim").traverse((part) => part.layers.set(eyeHeight < 0.1 ? OBSERVER_LAYER : 0));
       scene.add(person);
@@ -431,6 +509,13 @@ const Room = (() => {
       lines.gaze.set([[[0, 0, 0], state.point]]);
       lines.real.set(state.real ? [state.real] : []);
       lines.steady.set(state.steady ? [state.steady.curve] : []);
+      if (arm && state.arm) arm.pose(...state.arm);
+      lines.reach.set(state.reach ? [state.reach] : []);
+      spot.visible = Boolean(state.spot);
+      if (state.spot) {
+        spot.position.set(...state.spot);
+        spot.scale.setScalar(state.spotRadius);
+      }
       string("real", state.steady ? state.steady.realDots : []);
       string("steady", state.steady ? state.steady.dots : []);
       pull.visible = Boolean(state.pull);
@@ -457,10 +542,10 @@ const Room = (() => {
     }
 
     function drawRoom(view, azimuth, elevation, zoom, ratio) {
-      const { scale } = furniture;
-      const middle = [0, 0.75 * scale, -0.35];
+      const { scale, playing } = furniture;
+      const middle = playing ? [0.05, 0.62 * scale, -0.3] : [0, 0.75 * scale, -0.35];
       const narrow = Math.max(1, 1.25 * view.canvas.height / view.canvas.width);
-      const distance = (3.1 + 2.6 * scale) * narrow / zoom;
+      const distance = (playing ? 1.5 + 2.7 * scale : 3.1 + 2.6 * scale) * narrow / zoom;
       outside.position.set(
         middle[0] + distance * Math.cos(elevation) * Math.cos(azimuth),
         middle[1] + distance * Math.cos(elevation) * Math.sin(azimuth),
@@ -481,7 +566,16 @@ const Room = (() => {
       return [(p.x + 1) / 2 * view.canvas.width, (1 - p.y) / 2 * view.canvas.height];
     }
 
-    return { arrange, update, drawRoom, drawEye, inRoom: (view, point) => onScreen(view, outside, point) };
+    /** The point on the table's surface that is drawn at a place on the canvas. */
+    function onTable(view, [x, y]) {
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(2 * x / view.canvas.width - 1, 1 - 2 * y / view.canvas.height), outside);
+      const { origin, direction } = ray.ray;
+      const t = (place.position.z - origin.z) / direction.z;
+      return t > 0 ? origin.addScaledVector(direction, t).toArray() : null;
+    }
+
+    return { arrange, onTable, update, drawRoom, drawEye, inRoom: (view, point) => onScreen(view, outside, point) };
   }
 
   return { create };
