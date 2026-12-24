@@ -7,18 +7,14 @@
 
   const DOT_STEP = 0.5; // s between dots on the curves, as in the paper
   const STEPS = 48; // straight pieces in each curve
-  // The boxes of Figures 6 and 7, in m
-  const BOXES = {
-    sphere: [[-2.5, 2.5], [-2.5, 2.5], [-2.5, 2.5]],
-    tilted: [[-2.5, 2.5], [-1.5, 3.5], [-3.5, 1.5]],
-  };
+  const MARK_STEP = 0.1; // s between the marks in perceived space
   // How long the curves are followed, in s for each metre of distance.
   const SPHERE_TIME = Math.PI; // until they meet again on the far side
   const TILTED_TIME = 1.7; // 8.5 s from 5 m, as in the paper
 
   const state = {
     path: "bank", time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    rate: 0.2, eyeHeight: 0.8,
+    rate: 1 / 3, eyeHeight: 0.8, size: G.table(2), zoom: 1,
     figureView: [-55, 22], roomView: [-32, 24], perceivedView: [-60, 28],
   };
   const canvases = {};
@@ -54,24 +50,31 @@
     };
   }
 
+  /** The box of Figure 6 or 7, in m, large enough for the whole table. */
+  function boxOf(id) {
+    const half = Math.ceil(4 * state.size.halfLength + 0.8) / 2;
+    const shift = id === "tilted" ? 0.4 * half : 0;
+    return [[-half, half], [shift - half, shift + half], [-shift - half, half - shift]];
+  }
+
   function tableOutline(centre) {
-    const { halfWidth: w, halfLength: l } = G.TABLE;
+    const { halfWidth: w, halfLength: l } = state.size;
     return [[-w, -l], [w, -l], [w, l], [-w, l]].map(([x, y]) => G.add(centre, [x, y, 0]));
   }
 
   /** Seconds until the puck changes direction. */
   function untilBounce(velocity) {
-    const period = G.period(state.path);
+    const period = G.period(state.path, state.size);
     for (let t = 0.005; t < period; t += 0.005) {
-      const later = G.puck(state.path, state.time + t).velocity;
+      const later = G.puck(state.path, state.time + t, state.size).velocity;
       if (Math.sign(later[0]) !== Math.sign(velocity[0]) || Math.sign(later[1]) !== Math.sign(velocity[1])) return t;
     }
     return period;
   }
 
   function scene() {
-    const centre = G.tableCentre(state.eyeHeight);
-    const { position, velocity } = G.puck(state.path, state.time);
+    const centre = G.tableCentre(state.eyeHeight, state.size);
+    const { position, velocity } = G.puck(state.path, state.time, state.size);
     const point = G.add(centre, [...position, 0]);
     const v = [...velocity, 0];
     const { r } = G.gaze(point);
@@ -105,10 +108,11 @@
 
   function writeNumbers({ point, velocity, r }) {
     const { phi, theta } = G.gaze(point);
-    const times = `${number(G.CENTRE_DISTANCE / r, 2)} times that at 1.5 m`;
+    const times = `${number(G.REFERENCE / r, 2)} times that at 1.5 m`;
     const seeming = G.illusoryAcceleration(point, velocity);
     const outward = G.dot(seeming, point) / r / G.norm(seeming);
     const where = outward < -0.5 ? "towards the observer" : outward > 0.5 ? "away from the observer" : "mostly across the line of sight";
+    $("real-size").textContent = `${Math.round(200 * state.size.puckRadius)} cm`;
     $("real-distance").textContent = `${number(r, 2)} m`;
     $("seen-distance").textContent = `ln r = ${number(Math.log(r), 2)}`;
     $("seen-size").textContent = times;
@@ -133,24 +137,26 @@
       if (!canvases[id].visible) continue;
       const ratio = fit(canvases[id]);
       Figures.drawFan(canvases[id].view, {
-        ...now[id], point: now.point, outline, limits: BOXES[id], ratio,
+        ...now[id], point: now.point, outline, limits: boxOf(id), ratio,
         azimuth: rad(state.figureView[0]), elevation: rad(state.figureView[1]),
       });
     }
-    const period = G.period(state.path);
-    const along = (n) => Array.from({ length: n + 1 }, (_, i) =>
-      G.add(now.centre, [...G.puck(state.path, period * i / n).position, 0]));
+    const period = G.period(state.path, state.size);
+    const at = (t) => G.add(now.centre, [...G.puck(state.path, t, state.size).position, 0]);
+    const along = (n) => Array.from({ length: n + 1 }, (_, i) => at(period * i / n));
+    // Marks on the stretch behind and ahead of the puck, without the rest of the round.
+    const marks = Array.from({ length: 16 }, (_, i) => at(state.time + (i - 7.5) * MARK_STEP));
     if (canvases.perceived.visible) {
       const ratio = fit(canvases.perceived);
       Figures.drawPerceived(canvases.perceived.view, {
-        centre: now.centre, point: now.point, trail: along(320), ratio,
+        size: state.size, centre: now.centre, point: now.point, trail: along(320), marks, ratio,
         azimuth: rad(state.perceivedView[0]), elevation: rad(state.perceivedView[1]),
       });
     }
     if (canvases.chart.visible) {
       const ratio = fit(canvases.chart);
       Figures.drawChart(canvases.chart.view, {
-        samples: along(320).map((p) => G.CENTRE_DISTANCE / G.norm(p)), now: state.time, period, ratio,
+        samples: along(320).map((p) => G.REFERENCE / G.norm(p)), now: state.time, period, ratio,
       });
     }
   }
@@ -179,7 +185,7 @@
     if (canvases.room.visible) {
       const ratio = fit(canvases.room);
       const { view } = canvases.room;
-      room.drawRoom(view, rad(state.roomView[0]), rad(state.roomView[1]), ratio);
+      room.drawRoom(view, rad(state.roomView[0]), rad(state.roomView[1]), state.zoom, ratio);
       const [x, y] = room.inRoom(view, G.scale(now.point, 0.5));
       label(view, `${number(now.r, 2)} m`, [x, y - 14 * ratio], ratio);
     }
@@ -199,13 +205,13 @@
     writeNumbers(now);
     drawRoom(now);
     drawFigures(now);
-    $("time").value = Math.round(1000 * state.time / G.period(state.path));
+    $("time").value = Math.round(1000 * state.time / G.period(state.path, state.size));
     $("time").setAttribute("aria-valuetext", `${state.time.toFixed(2)} seconds`);
   }
 
   function frame(stamp) {
     if (state.playing && last !== null) {
-      state.time = (state.time + Math.min(0.1, (stamp - last) / 1000) * state.rate) % G.period(state.path);
+      state.time = (state.time + Math.min(0.1, (stamp - last) / 1000) * state.rate) % G.period(state.path, state.size);
       stale = true;
     }
     last = stamp;
@@ -223,17 +229,20 @@
     $("play").textContent = on ? "Pause" : "Play";
   }
 
-  function setHeight() {
+  function arrange() {
+    state.size = G.table(Number($("size").value));
+    $("square").textContent = Math.round(15 * state.size.scale);
+    state.time %= G.period(state.path, state.size);
     state.eyeHeight = Number($("height").value);
     $("height-value").textContent = `${Math.round(100 * state.eyeHeight)} cm`;
-    room?.setEyeHeight(state.eyeHeight);
+    room?.arrange(state.eyeHeight, state.size);
     refresh();
   }
 
   $("play").addEventListener("click", () => play(!state.playing));
   $("time").addEventListener("input", () => {
     play(false);
-    state.time = Math.min(0.9999, $("time").value / 1000) * G.period(state.path);
+    state.time = Math.min(0.9999, $("time").value / 1000) * G.period(state.path, state.size);
     refresh();
   });
   $("path").addEventListener("change", () => {
@@ -242,7 +251,14 @@
     refresh();
   });
   $("rate").addEventListener("change", () => { state.rate = Number($("rate").value); });
-  $("height").addEventListener("input", setHeight);
+  $("height").addEventListener("input", arrange);
+  $("size").addEventListener("change", arrange);
+  for (const [id, factor] of [["nearer", 1.25], ["farther", 0.8]]) {
+    $(id).addEventListener("click", () => {
+      state.zoom = Math.min(4, Math.max(0.5, state.zoom * factor));
+      refresh();
+    });
+  }
   for (const id of ["curves", "steady", "pull", "plane"]) $(id).addEventListener("change", refresh);
 
   /** Turning by dragging, or with the arrow keys. */
@@ -287,6 +303,6 @@
   state.path = $("path").value;
   state.rate = Number($("rate").value);
   play(state.playing);
-  setHeight();
+  arrange();
   requestAnimationFrame(frame);
 }

@@ -18,10 +18,10 @@ const Figures = (() => {
     const towards = [ce * ca, ce * sa, se];
     const middle = limits.map(([a, b]) => (a + b) / 2);
     const half = limits.map(([a, b]) => (b - a) / 2);
-    // The scale fits the box from every side, so turning does not change it.
+    // The scale fits the box from every side at a usual height, so turning does not change it.
     const flat = Math.hypot(half[0], half[1]);
-    const tall = half[2] * Math.cos(0.5) + flat * Math.sin(0.5);
-    const k = Math.min((width / 2 - axisRoom) / flat, (height / 2 - axisRoom * 0.8) / tall);
+    const tall = half[2] * Math.cos(0.4) + flat * Math.sin(0.4);
+    const k = Math.min((width / 2 - axisRoom) / flat, (height / 2 - axisRoom * 0.7) / tall);
     const to = (p) => {
       const d = p.map((v, i) => v - middle[i]);
       return [width / 2 + k * Geometry.dot(d, right), height / 2 - k * Geometry.dot(d, up)];
@@ -145,7 +145,8 @@ const Figures = (() => {
   function drawFan(view, { curves, dots, point, outline, limits, azimuth, elevation, ratio }) {
     view.clearRect(0, 0, view.canvas.width, view.canvas.height);
     const box = projector(view, limits, azimuth, elevation, 48 * ratio);
-    drawBox(view, box, ["x (m)", "y (m)", "z (m)"], [1, 1, 1], ratio);
+    const step = limits[0][1] > 3 ? 2 : 1;
+    drawBox(view, box, ["x (m)", "y (m)", "z (m)"], [step, step, step], ratio);
     const corners = clipped(outline, box);
     if (corners.every(Boolean)) {
       stroke(view, corners, TABLE, 1.6 * ratio, true);
@@ -166,13 +167,13 @@ const Figures = (() => {
     return [Math.PI / 2 - theta, Math.log(r), phi];
   }
 
-  const PERCEIVED_LIMITS = [[-1.4, 1.4], [-1, 1], [-1.4, 0.2]];
 
-  function drawPerceived(view, { centre, point, trail, azimuth, elevation, ratio }) {
+  function drawPerceived(view, { size, centre, point, trail, marks, azimuth, elevation, ratio }) {
     view.clearRect(0, 0, view.canvas.width, view.canvas.height);
-    const box = projector(view, PERCEIVED_LIMITS, azimuth, elevation, 48 * ratio);
+    const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, 0.2]], azimuth, elevation, 48 * ratio);
     drawBox(view, box, ["θ (rad)", "ln r", "φ (rad)"], [0.5, 0.5, 0.5], ratio);
-    const { halfWidth: hw, halfLength: hl } = Geometry.TABLE;
+    const { halfWidth: hw, halfLength: hl, puckRadius } = size;
+    const square = hw / 3.5;
     const on = (x, y) => box.to(perceived(Geometry.add(centre, [x, y, 0])));
     const line = (x0, y0, x1, y1) => Array.from({ length: 41 }, (_, i) => on(x0 + (x1 - x0) * i / 40, y0 + (y1 - y0) * i / 40));
     const ring = (x, y, radius) => Array.from({ length: 49 }, (_, i) => on(x + radius * Math.cos(i * Math.PI / 24), y + radius * Math.sin(i * Math.PI / 24)));
@@ -180,11 +181,12 @@ const Figures = (() => {
     stroke(view, edge, TABLE, 2 * ratio, true);
     view.fillStyle = "rgb(31 95 191 / .1)";
     view.fill();
-    for (let i = 1; i < 7; i++) stroke(view, line(-hw + 0.15 * i, -hl, -hw + 0.15 * i, hl), "rgb(31 95 191 / .5)", ratio);
-    for (let i = 1; i < 14; i++) stroke(view, line(-hw, -hl + 0.15 * i, hw, -hl + 0.15 * i), i === 7 ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 ? 1.8 : 1) * ratio);
+    for (let i = 1; i < 7; i++) stroke(view, line(-hw + square * i, -hl, -hw + square * i, hl), "rgb(31 95 191 / .5)", ratio);
+    for (let i = 1; i < 14; i++) stroke(view, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 ? 1.8 : 1) * ratio);
     stroke(view, trail.map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
+    for (const p of marks) dot(view, box.to(perceived(p)), 2.6 * ratio, "#a3122a");
     const [px, py] = Geometry.add(point, Geometry.scale(centre, -1));
-    stroke(view, ring(px, py, Geometry.PUCK_RADIUS), PUCK, ratio, true);
+    stroke(view, ring(px, py, puckRadius), PUCK, ratio, true);
     view.fillStyle = PUCK;
     view.fill();
   }
@@ -206,7 +208,7 @@ const Figures = (() => {
       view.fillText(`${v}×`, left - 8 * ratio, y(v));
     }
     view.textAlign = "center";
-    const step = [0.2, 0.5, 1].find((s) => period / s <= 8) ?? 2;
+    const step = [0.2, 0.5, 1].find((s) => period / s <= 9) ?? 2;
     for (let t = 0; t <= period + 1e-9; t += step) view.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
     view.fillText("time (s, real time)", (left + width - right) / 2, height - 10 * ratio);
     stroke(view, [[left, y(1)], [width - right, y(1)]], INK, 2 * ratio);

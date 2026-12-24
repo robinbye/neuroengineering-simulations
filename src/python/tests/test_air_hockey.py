@@ -50,15 +50,16 @@ def test_illusory_acceleration_is_minus_the_geodesic_acceleration():
         np.testing.assert_allclose(page, -spray, atol=1e-12)
 
 
+@pytest.mark.parametrize("scale", [1, 2, 3])
 @pytest.mark.parametrize("name", ["bank", "towards", "across"])
-def test_puck_keeps_its_speed_and_stays_on_the_table(name):
-    period = float(run(f"G.period('{name}')"))
+def test_puck_keeps_its_speed_and_stays_on_the_table(name, scale):
+    period = float(run(f"G.period('{name}', G.table({scale}))"))
     steps = 2001
-    states = run(f"Array.from({{length: {steps}}}, (_, i) => G.puck('{name}', {period} * i / {steps - 1}))"
+    states = run(f"Array.from({{length: {steps}}}, (_, i) => G.puck('{name}', {period} * i / {steps - 1}, G.table({scale})))"
                  ".map(s => [...s.position, ...s.velocity])")
     position, velocity = states[:, :2], states[:, 2:]
     np.testing.assert_allclose(np.linalg.norm(velocity, axis=1), 2)
-    assert (abs(position) <= np.array([0.525, 1.05]) - 0.04 + 1e-9).all()
+    assert (abs(position) <= scale * (np.array([0.525, 1.05]) - 0.04) + 1e-9).all()
     np.testing.assert_allclose(position[0], position[-1], atol=1e-9)
     # Between bounces, the velocity is the rate of change of the position.
     moved = np.diff(position, axis=0) / (period / (steps - 1))
@@ -67,6 +68,6 @@ def test_puck_keeps_its_speed_and_stays_on_the_table(name):
     np.testing.assert_allclose(moved[same], velocity[1:][same], atol=1e-6)
 
 
-def test_middle_of_the_table_is_one_and_a_half_metres_away():
+def test_middle_of_the_small_table_is_one_and_a_half_metres_away():
     for height in (0, 0.4, 0.8):
-        assert np.linalg.norm(run(f"G.tableCentre({height})")) == pytest.approx(1.5)
+        assert np.linalg.norm(run(f"G.tableCentre({height}, G.table(1))")) == pytest.approx(1.5)

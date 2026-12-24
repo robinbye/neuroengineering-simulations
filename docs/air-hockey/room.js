@@ -48,7 +48,7 @@ const Room = (() => {
   function playingField(g, w, h) {
     g.fillStyle = "#17457f";
     g.fillRect(0, 0, w, h);
-    const metre = w / (2 * Geometry.TABLE.halfWidth);
+    const metre = w / 1.05; // the markings grow with the table
     g.fillStyle = "#0c2c56";
     for (let x = 0.0375; x < 1.05; x += 0.0375) {
       for (let y = 0.0375; y < 2.1; y += 0.0375) {
@@ -175,8 +175,8 @@ const Room = (() => {
   }
 
   /** The table. Its group's origin is the middle of the playing surface. */
-  function table() {
-    const { halfWidth: hw, halfLength: hl, height } = Geometry.TABLE;
+  function table({ scale, halfWidth: hw, halfLength: hl, height }) {
+    const goal = 0.15 * scale; // half its width
     const group = new THREE.Group();
     const rim = new THREE.Group();
     rim.name = "rim";
@@ -194,16 +194,18 @@ const Room = (() => {
     for (const side of [-1, 1]) {
       solid(roundedBox(wide, 2 * (hl + wide), 0.05, 0.02), rail, [side * (hw + wide / 2), 0, -0.01], rim);
       const end = side * (hl + wide / 2);
-      for (const half of [-1, 1]) solid(roundedBox(hw - 0.15, wide, 0.05, 0.015), rail, [half * (hw + 0.15) / 2, end, -0.01], rim);
-      solid(new THREE.BoxGeometry(0.3, 0.004, 0.012), metal, [0, side * hl, 0.034], rim);
-      solid(new THREE.BoxGeometry(0.3, wide, 0.014), rail, [0, end, 0.033], rim);
-      solid(new THREE.BoxGeometry(0.3, 0.05, 0.03), new THREE.MeshBasicMaterial({ color: "#050608" }), [0, side * (hl + 0.03), 0.011], rim);
+      for (const half of [-1, 1]) solid(roundedBox(hw - goal, wide, 0.05, 0.015), rail, [half * (hw + goal) / 2, end, -0.01], rim);
+      solid(new THREE.BoxGeometry(2 * goal, 0.004, 0.012), metal, [0, side * hl, 0.034], rim);
+      solid(new THREE.BoxGeometry(2 * goal, wide, 0.014), rail, [0, end, 0.033], rim);
+      solid(new THREE.BoxGeometry(2 * goal, 0.05, 0.03), new THREE.MeshBasicMaterial({ color: "#050608" }), [0, side * (hl + 0.03), 0.011], rim);
       for (const x of [-1, 1]) {
         const leg = solid(roundedBox(0.1, 0.1, height - 0.2, 0.02), cabinet, [x * (hw - 0.03), side * (hl - 0.12), -height + 0.02], group);
         leg.scale.z = 0.99;
         solid(upright(new THREE.CylinderGeometry(0.045, 0.055, 0.03, 24)), metal, [x * (hw - 0.03), side * (hl - 0.12), -height + 0.015], group);
       }
-      group.add(mallet(side < 0 ? "#1c6fd1" : "#1d9a63", [0, side * 0.93]));
+      const handle = mallet(side < 0 ? "#1c6fd1" : "#1d9a63", [0, side * 0.93 * scale]);
+      handle.scale.setScalar(scale);
+      group.add(handle);
     }
     return group;
   }
@@ -233,7 +235,7 @@ const Room = (() => {
     const shirt = new THREE.MeshStandardMaterial({ color: "#7d2f3c", roughness: 0.85 });
     const trousers = new THREE.MeshStandardMaterial({ color: "#262d3a", roughness: 0.9 });
     const shoes = new THREE.MeshStandardMaterial({ color: "#d7d4cc", roughness: 0.7 });
-    const floor = -(Geometry.TABLE.height + eyeHeight);
+    const floor = -(Geometry.table(1).height + eyeHeight);
     const back = -0.085; // the middle of the head lies behind the eyes
 
     const head = solid(new THREE.SphereGeometry(0.095, 40, 28), skin, [0, back, 0.01], group);
@@ -352,9 +354,9 @@ const Room = (() => {
     const daylight = new THREE.DirectionalLight("#bcd4ff", 1.1);
     daylight.position.set(-4, 1.5, 2.5);
     const fill = new THREE.HemisphereLight("#dfe8f5", "#6a5747", 1.3);
-    place.add(fill, lamp, lamp.target, daylight, daylight.target, table(), walls());
-    const room = place.children.at(-1);
-    room.position.z = -Geometry.TABLE.height;
+    place.add(fill, lamp, lamp.target, daylight, daylight.target, walls());
+    place.children.at(-1).position.z = -Geometry.table(1).height;
+    let furniture = null;
     scene.add(place);
 
     const puck = solid(upright(new THREE.LatheGeometry([[0, 0], [0.038, 0], [0.04, 0.002], [0.04, 0.008], [0.037, 0.0105], [0.029, 0.0105], [0.028, 0.009], [0, 0.009]]
@@ -372,7 +374,7 @@ const Room = (() => {
     lines.gaze.mesh.layers.set(OBSERVER_LAYER);
     const beads = {};
     for (const [name, colour] of [["real", "#ff4d63"], ["steady", "#ffc83d"]]) {
-      beads[name] = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 14, 10), new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), 24);
+      beads[name] = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 14, 10), new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }), 120);
       beads[name].frustumCulled = false;
       scene.add(beads[name]);
     }
@@ -382,17 +384,29 @@ const Room = (() => {
     scene.add(pull);
     let person = null;
 
-    const outside = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
+    const outside = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
     outside.layers.enable(OBSERVER_LAYER);
     const inside = new THREE.PerspectiveCamera(58, 1, 0.03, 30);
     for (const light of [lamp, daylight, fill]) light.layers.enable(OBSERVER_LAYER);
 
-    function setEyeHeight(eyeHeight) {
-      place.position.set(...Geometry.tableCentre(eyeHeight));
-      if (person) {
-        scene.remove(person);
-        person.traverse((part) => part.geometry?.dispose());
+    function discard(group) {
+      group?.removeFromParent();
+      group?.traverse((part) => {
+        part.geometry?.dispose();
+        part.material?.map?.dispose();
+        part.material?.dispose();
+      });
+    }
+
+    function arrange(eyeHeight, size) {
+      place.position.set(...Geometry.tableCentre(eyeHeight, size));
+      if (furniture?.scale !== size.scale) {
+        discard(furniture?.group);
+        furniture = { scale: size.scale, group: table(size) };
+        place.add(furniture.group);
+        puck.scale.set(size.scale, size.scale, Math.sqrt(size.scale));
       }
+      discard(person);
       person = observer(eyeHeight);
       // Eyes level with the table would see only its raised rim, so leave that out.
       place.getObjectByName("rim").traverse((part) => part.layers.set(eyeHeight < 0.1 ? OBSERVER_LAYER : 0));
@@ -401,7 +415,7 @@ const Room = (() => {
 
     function string(name, points) {
       const matrix = new THREE.Matrix4();
-      const count = Math.min(points.length, 24);
+      const count = Math.min(points.length, 120);
       for (let i = 0; i < count; i++) beads[name].setMatrixAt(i, matrix.makeTranslation(...points[i]));
       beads[name].count = count;
       beads[name].instanceMatrix.needsUpdate = true;
@@ -442,10 +456,11 @@ const Room = (() => {
       view.drawImage(full, 0, full.height - height, width, height, 0, 0, width, height);
     }
 
-    function drawRoom(view, azimuth, elevation, ratio) {
-      const middle = [0, 0.75, -0.35];
+    function drawRoom(view, azimuth, elevation, zoom, ratio) {
+      const { scale } = furniture;
+      const middle = [0, 0.75 * scale, -0.35];
       const narrow = Math.max(1, 1.25 * view.canvas.height / view.canvas.width);
-      const distance = 6.3 * narrow;
+      const distance = (3.1 + 2.6 * scale) * narrow / zoom;
       outside.position.set(
         middle[0] + distance * Math.cos(elevation) * Math.cos(azimuth),
         middle[1] + distance * Math.cos(elevation) * Math.sin(azimuth),
@@ -466,7 +481,7 @@ const Room = (() => {
       return [(p.x + 1) / 2 * view.canvas.width, (1 - p.y) / 2 * view.canvas.height];
     }
 
-    return { setEyeHeight, update, drawRoom, drawEye, inRoom: (view, point) => onScreen(view, outside, point) };
+    return { arrange, update, drawRoom, drawEye, inRoom: (view, point) => onScreen(view, outside, point) };
   }
 
   return { create };

@@ -75,19 +75,21 @@ const Geometry = (() => {
 
   // --- The game. These values are our own choice, not from the paper. ---
 
-  const TABLE = { halfWidth: 0.525, halfLength: 1.05, height: 0.8 };
-  const PUCK_RADIUS = 0.04;
   const PUCK_SPEED = 2; // m/s
-  const CENTRE_DISTANCE = 1.5; // from the egocentre to the middle of the table
-  const HX = TABLE.halfWidth - PUCK_RADIUS;
-  const HY = TABLE.halfLength - PUCK_RADIUS;
+  const REFERENCE = 1.5; // m, the distance that perceived size and speed are compared with
 
-  // Direction of the first stretch, and where the puck turns around.
-  const PATHS = {
-    bank: { direction: [HX, -2 * HY], half: [HX, HY] },
-    towards: { direction: [0, -1], half: [HX, 0.84] },
-    across: { direction: [1, 0], half: [HX, HY] },
-  };
+  /** A table `scale` times as long and wide as a small one, and its puck. */
+  const table = (scale) => ({
+    scale, halfWidth: 0.525 * scale, halfLength: 1.05 * scale, height: 0.8, puckRadius: 0.04 * scale,
+  });
+
+  /** Direction of the first stretch, and where the puck turns around. */
+  function route(name, { scale, halfWidth, halfLength, puckRadius }) {
+    const half = [halfWidth - puckRadius, halfLength - puckRadius];
+    if (name === "towards") return { direction: [0, -1], half: [half[0], 0.84 * scale] };
+    if (name === "across") return { direction: [1, 0], half };
+    return { direction: [half[0], -2 * half[1]], half };
+  }
 
   /** Position and sign of motion after travelling `d` back and forth from 0. */
   function bounce(d, half) {
@@ -98,15 +100,15 @@ const Geometry = (() => {
   }
 
   /** Seconds until the puck repeats its path. */
-  function period(name) {
-    const { direction: [dx, dy], half } = PATHS[name];
+  function period(name, size) {
+    const { direction: [dx, dy], half } = route(name, size);
     const rate = PUCK_SPEED / Math.hypot(dx, dy);
     return dx ? 4 * half[0] / (rate * Math.abs(dx)) : 4 * half[1] / (rate * Math.abs(dy));
   }
 
   /** The puck on the table, measured from its middle, at time t (s). */
-  function puck(name, t) {
-    const { direction, half } = PATHS[name];
+  function puck(name, t, size) {
+    const { direction, half } = route(name, size);
     const rate = PUCK_SPEED / Math.hypot(...direction);
     const position = [0, 0];
     const velocity = [0, 0];
@@ -118,14 +120,18 @@ const Geometry = (() => {
     return { position, velocity };
   }
 
-  /** The middle of the table seen from eyes `eyeHeight` above it. */
-  function tableCentre(eyeHeight) {
-    return [0, Math.sqrt(CENTRE_DISTANCE ** 2 - eyeHeight ** 2), -eyeHeight];
+  /**
+   * The middle of the table seen from eyes `eyeHeight` above it. The observer
+   * stands at the end, where the middle of the small table is 1.5 m from the eyes.
+   */
+  function tableCentre(eyeHeight, size) {
+    const toEnd = Math.sqrt(1.5 ** 2 - eyeHeight ** 2) - table(1).halfLength;
+    return [0, toEnd + size.halfLength, -eyeHeight];
   }
 
   return {
     add, scale, norm, dot, gaze, basis, fan, geodesic, perceivedLength, illusoryAcceleration,
-    TABLE, PUCK_RADIUS, PUCK_SPEED, CENTRE_DISTANCE, PATHS, period, puck, tableCentre,
+    PUCK_SPEED, REFERENCE, table, period, puck, tableCentre,
   };
 })();
 
