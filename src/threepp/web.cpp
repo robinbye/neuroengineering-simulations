@@ -51,8 +51,11 @@ PAGE void fanDots(const float* values, int count) { room->setFanDots(values, cou
 
 PAGE void poseArm(const float* joints) { room->poseArm(vector(joints), vector(joints + 3), vector(joints + 6)); }
 
-PAGE void spot(bool shown, float x, float y, float z, float radius) {
-    room->markSpot(shown ? std::optional(Vector3(x, y, z)) : std::nullopt, radius);
+/// The arm that catches: shoulder, elbow, hand, the way the palm faces, and the grip.
+PAGE void poseCatch(const float* v) { room->poseCatch(vector(v), vector(v + 3), vector(v + 6), vector(v + 9), v[12]); }
+
+PAGE void spot(bool shown, float x, float y, float z, float radius, float alongX, float alongY, float alongZ) {
+    room->markSpot(shown ? std::optional(Vector3(x, y, z)) : std::nullopt, radius, {alongX, alongY, alongZ});
 }
 
 PAGE void arrow(int which, bool shown, float x, float y, float z) {

@@ -12,8 +12,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
+from scipy.linalg import null_space
+from scipy.spatial.transform import Rotation
 
 from geodesics.arm import Arm
+from geodesics.arm3d import Arm3D
 from geodesics.visual import cartesian_rhs, cartesian_to_gaze, fan, simulate, tilt_to_gaze
 
 GEOMETRY = Path(__file__).resolve().parents[3] / "docs" / "air-hockey" / "geometry.js"
@@ -26,10 +29,15 @@ POINTS = [[0, 5, 0], [0, 5 / 2**0.5, 5 / 2**0.5],
 
 
 def run(expression):
-    """Value of a JavaScript expression that uses the page's Geometry as G, Arm as A and Flight as F."""
+    """Value of a JavaScript expression that uses the page's own code.
+
+    Its parts are Geometry as G, Arm as A, Flight as F, Arm3D as S and Catch as C.
+    """
     script = f"const G = require({json.dumps(str(GEOMETRY))});" \
              f"const A = require({json.dumps(str(GEOMETRY.with_name('arm.js')))});" \
              f"const F = require({json.dumps(str(GEOMETRY.with_name('flight.js')))});" \
+             f"const S = require({json.dumps(str(GEOMETRY.with_name('arm3d.js')))});" \
+             f"const C = require({json.dumps(str(GEOMETRY.with_name('catch.js')))});" \
              f"console.log(JSON.stringify({expression}))"
     done = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True)
     return np.array(json.loads(done.stdout), float)
@@ -167,6 +175,85 @@ def test_gravity_cancels_for_a_ball_that_will_hit_the_eyes():
     np.testing.assert_allclose(run("F.seemingAcceleration(F.MOUTH, F.launch('eyes'), [0, 0, -9.81])"), 0, atol=1e-9)
 
 
+# --- The arm that catches the ball ---
+
+ARM3D = Arm3D()
+START = ([0.1, 0.4, -0.1], 0.4)  # hand and swivel angle
+OTHERS = [([-0.2, 0.3, 0.2], 0.8), ([0.43, 0.2, 0.05], 0.1), ([-0.29, 0.26, -0.47], 0.35)]
+
+
+def rotation(quaternion):
+    return Rotation.from_quat(quaternion).as_matrix()
+
+
+@pytest.mark.parametrize("hand, swivel", [START, *OTHERS])
+def test_catching_arm_has_the_same_postures(hand, swivel):
+    r, phi = ARM3D.posture(hand, swivel)
+    page = run(f"(p => [...S.axes(p.q).flat(), p.phi, ...S.joints(p).hand, ...S.joints(p).elbow, S.swivel(p)])(S.posture({hand}, {swivel}))")
+    np.testing.assert_allclose(page, [*r.T.ravel(), phi, *hand, *ARM3D.elbow(r), swivel], atol=1e-12)
+    np.testing.assert_allclose(run(f"S.jacobian(S.posture({hand}, {swivel}))"), ARM3D.hand_jacobian(r, phi), atol=1e-12)
+
+
+def test_catching_arm_moves_freely_in_the_same_way():
+    r, phi = ARM3D.posture(*START)
+    v = [1, -0.5, 0.8, 0.6]
+    np.testing.assert_allclose(run(f"S.freeAcceleration({phi}, {v})"), ARM3D.free_acceleration(phi, np.array(v)), atol=1e-12)
+    (r1, phi1, v1), = ARM3D.geodesic(r, phi, v)
+    page = run(f"(p => [...p.q, p.phi, ...p.velocity])(S.free(S.posture({START[0]}, {START[1]}), {v}))")
+    np.testing.assert_allclose(rotation(page[:4]), r1, atol=1e-4)
+    np.testing.assert_allclose(page[4:], [phi1, *v1], atol=1e-4)
+
+
+@pytest.mark.parametrize("hand, swivel", OTHERS)
+def test_catching_arm_finds_the_same_geodesics(hand, swivel):
+    v = run(f"S.connect(S.posture({START[0]}, {START[1]}), S.posture({hand}, {swivel}))")
+    np.testing.assert_allclose(v, ARM3D.connect(*ARM3D.posture(*START), *ARM3D.posture(hand, swivel)), atol=2e-4)
+
+
+@pytest.mark.parametrize("name", ["high", "chest", "eyes", "wide", "low"])
+def test_player_who_knows_gravity_catches_and_others_do_not(name):
+    caught = "[true, false].map(corrects => C.attempt('%s', { corrects, expects: '%s' }).caught !== null)"
+    assert run(caught % (name, "real")).all()
+    assert not run(caught % (name, "straight")).any()
+    assert not run(caught % (name, "looks")).any()
+
+
+def test_hand_waits_behind_the_ball_at_the_catch():
+    hand, ball, velocity = run("(a => [S.joints(a.arm(a.caught)).hand.map((v, i) => v + C.SHOULDER[i]),"
+                               " a.ball(a.caught).position, a.ball(a.caught).velocity])(C.attempt('wide'))")
+    behind = ball + (0.0335 + 0.03) * velocity / np.linalg.norm(velocity)
+    np.testing.assert_allclose(hand, behind, atol=0.02)
+
+
+@pytest.mark.parametrize("name", ["high", "eyes", "wide"])
+def test_posture_of_the_catch_takes_the_least_effort(name):
+    # The shortest way to a set of postures meets it at a right angle, measured in the
+    # metric. The set is here the postures that differ only in the swivel of the elbow.
+    # (In the two throws to the left, the chest is in the way of that posture.)
+    plan = run(f"(p => [...p.goal.q, p.goal.phi, ...p.x])(C.attempt('{name}', {{ corrects: false }}).plans[0])")
+    q, phi, x = plan[:4], plan[4], plan[5:]
+    swing = null_space(ARM3D.hand_jacobian(rotation(q), phi))[:, 0]
+    metric = ARM3D.metric(phi)
+    cosine = x @ metric @ swing / np.sqrt((x @ metric @ x) * (swing @ metric @ swing))
+    assert abs(cosine) < 0.02
+
+
+def test_ball_pushes_the_hand_as_momentum_demands():
+    hand, swivel = OTHERS[0]
+    r, phi = ARM3D.posture(hand, swivel)
+    jacobian, metric = ARM3D.hand_jacobian(r, phi), ARM3D.metric(phi)
+    before, ball, mass = np.array([0.3, -0.2, 0.5, 0.1]), np.array([0.5, -6, -2]), 0.43
+    after = run(f"C.impact({{ ...S.posture({hand}, {swivel}), velocity: {before.tolist()} }}, {ball.tolist()}, {mass})")
+    np.testing.assert_allclose(metric @ (after - before), jacobian.T @ (mass * (ball - jacobian @ after)), atol=1e-12)
+
+
+def test_corrections_make_up_for_errors_in_what_is_seen():
+    count = ("[true, false].map(corrects => ['wide', 'low'].flatMap(name => Array.from({ length: 12 }, (_, i) =>"
+             " C.attempt(name, { corrects, error: 0.01, seed: i + 1 }).caught !== null)).filter(Boolean).length)")
+    corrected, single = run(count)
+    assert corrected >= 16 and single <= 8
+
+
 # --- The same movements in C++, for the desktop program ---
 
 MOTION = Path(__file__).resolve().parents[2] / "threepp"
@@ -223,3 +310,62 @@ def test_desktop_program_moves_as_the_page_does(tmp_path):
     subprocess.run([COMPILER, "-std=c++20", f"-I{MOTION}", source, MOTION / "motion.cpp", "-o", program], check=True)
     printed = subprocess.run([program], capture_output=True, text=True, check=True).stdout
     np.testing.assert_allclose(np.array(printed.split(), float), run(PAGE_MOTION), rtol=0, atol=1e-8)
+
+
+PRINT_CATCH = """
+#include "ball.hpp"
+#include <cstdio>
+using namespace motion;
+template<class P> void show(const P& p) { for (double v : p) std::printf("%.17g\\n", v); }
+int main() {
+    for (const auto name : {Throw::Lob, Throw::Fast, Throw::Eyes, Throw::Past})
+        for (double t = 0; t < 1.5; t += 0.21) {
+            const Ball now = ball(name, t);
+            show(now.position); show(now.velocity); show(seemingAcceleration(now.position, now.velocity, {0, 0, -gravity}));
+        }
+    const std::array<Attempt, 7> attempts{{
+        {Throw::High}, {Throw::Low, Foresees::Real, true, 0.11}, {Throw::Eyes, Foresees::Real, true, 0.0335, 0.01, 3},
+        {Throw::Chest, Foresees::Real, false, 0.0335, 0.01, 2}, {Throw::Wide, Foresees::Straight}, {Throw::High, Foresees::Looks},
+        {Throw::Wide, Foresees::Real, true, 0.0335, 0.02, 5}}};
+    for (const auto& choices : attempts) {
+        const Catch c(choices);
+        show(Vec4{double(c.plans.size()), c.caught.value_or(-1), c.end, c.closest});
+        for (const auto& p : c.plans) { show(Vec3{p.from, p.time, p.swivel}); show(c.belief(p, p.from + 0.1)); }
+        for (double t = 0.0005; t < c.duration; t += 0.05) {
+            const auto [elbow, hand] = joints(c.arm(t));
+            show(elbow); show(hand); show(c.palm(t)); show(c.ball(t).position);
+        }
+    }
+}
+"""
+
+PAGE_CATCH = """(() => {
+  const out = [];
+  for (const name of ["lob", "fast", "eyes", "past"]) for (let t = 0; t < 1.5; t += 0.21) {
+    const { position, velocity } = F.ball(name, t);
+    out.push(position, velocity, F.seemingAcceleration(position, velocity, [0, 0, -F.GRAVITY]));
+  }
+  const attempts = [
+    ["high", {}], ["low", { radius: 0.11 }], ["eyes", { error: 0.01, seed: 3 }], ["chest", { corrects: false, error: 0.01, seed: 2 }],
+    ["wide", { expects: "straight" }], ["high", { expects: "looks" }], ["wide", { error: 0.02, seed: 5 }],
+  ];
+  for (const [name, choices] of attempts) {
+    const c = C.attempt(name, choices);
+    out.push([c.plans.length, c.caught ?? -1, c.end, c.closest.gap]);
+    for (const p of c.plans) out.push([p.from, p.time, p.swivel], c.belief(p, p.from + 0.1));
+    for (let t = 0.0005; t < c.duration; t += 0.05) {
+      const { elbow, hand } = S.joints(c.arm(t));
+      out.push(elbow, hand, c.palm(t), c.ball(t).position);
+    }
+  }
+  return out.flat();
+})()"""
+
+
+@pytest.mark.skipif(COMPILER is None, reason="needs a C++ compiler")
+def test_desktop_program_catches_as_the_page_does(tmp_path):
+    source, program = tmp_path / "print_catch.cpp", tmp_path / "print_catch"
+    source.write_text(PRINT_CATCH)
+    subprocess.run([COMPILER, "-std=c++20", "-O1", f"-I{MOTION}", source, MOTION / "motion.cpp", MOTION / "ball.cpp", "-o", program], check=True)
+    printed = subprocess.run([program], capture_output=True, text=True, check=True).stdout
+    np.testing.assert_allclose(np.array(printed.split(), float), run(PAGE_CATCH), rtol=0, atol=1e-5)

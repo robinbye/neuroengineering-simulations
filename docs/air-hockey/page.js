@@ -14,11 +14,11 @@
 
   const state = {
     setup: "watch", held: null, path: "bank", ball: { throw: "lob", radius: 0.0335 }, time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    rate: 1 / 3, eyeHeight: 0.8, size: G.table(2), zoom: 1,
+    rate: 1 / 3, eyeHeight: 0.8, size: G.table(2), zoom: 1, seed: 1, attempt: false,
     figureView: [-55, 22], roomView: [-32, 24], perceivedView: [-60, 28],
   };
   const canvases = {};
-  for (const id of ["room", "eye", "sphere", "tilted", "perceived", "chart", "above", "joints"]) {
+  for (const id of ["room", "eye", "sphere", "tilted", "perceived", "chart", "above", "joints", "ways", "pace"]) {
     canvases[id] = { element: $(id), view: $(id).getContext("2d"), visible: true };
   }
   const rad = (degrees) => degrees * Math.PI / 180;
@@ -63,11 +63,13 @@
   // --- The two setups: how the puck moves ---
 
   let game = null; // the serves, in the setup with the arm
-  const throwing = () => state.setup === "ball";
+  let catching = null; // the throw and the attempt to catch it, in the setup with the player
+  const throwing = () => state.setup === "ball" || state.setup === "catch"; // a ball in the air
+  const ballAt = (t) => (catching ? catching.ball(t) : Flight.ball(state.ball.throw, t));
   // The floor between the observer and the machine, in the form of a table
   const FLOOR = { scale: 2, halfWidth: 1.5, halfLength: 3, height: 0.8 };
   const flat = () => (throwing() ? FLOOR : state.size);
-  const period = () => (throwing() ? Flight.period(state.ball.throw) : game ? game.duration : G.period(state.path, state.size));
+  const period = () => (catching ? catching.duration + 0.2 : throwing() ? Flight.period(state.ball.throw) : game ? game.duration : G.period(state.path, state.size));
   const centreNow = () => (throwing() ? [0, 3.4, -Flight.EYE_HEIGHT] : game ? Arm.tableCentre(state.size) : G.tableCentre(state.eyeHeight, state.size));
 
   /** The puck on the table at time t. */
@@ -80,14 +82,14 @@
 
   /** The puck or the ball as seen from the eyes at time t, also while the puck is held. */
   function pathAt(t, centre) {
-    if (throwing()) return Flight.ball(state.ball.throw, t).position;
+    if (throwing()) return ballAt(t).position;
     const { position } = game ? puckAt(t) : G.puck(state.path, t, state.size);
     return G.add(centre, [...position, 0]);
   }
 
   /** Beginning and end of the path shown: one serve, one throw or one round of the table. */
   function span() {
-    if (throwing()) return [0, Flight.duration(state.ball.throw)];
+    if (throwing()) return [0, catching ? catching.end : Flight.duration(state.ball.throw)];
     if (!game) return [0, period()];
     const round = game.roundAt(state.time);
     return [round.from, round.from + round.duration - 0.002];
@@ -114,7 +116,7 @@
   function scene() {
     const centre = centreNow();
     let [point, v] = [null, null];
-    if (throwing()) ({ position: point, velocity: v } = Flight.ball(state.ball.throw, state.time));
+    if (throwing()) ({ position: point, velocity: v } = ballAt(state.time));
     else {
       const { position, velocity } = puckAt(state.time);
       [point, v] = [G.add(centre, [...position, 0]), [...velocity, 0]];
@@ -137,6 +139,7 @@
     const marks = Array.from({ length: Math.floor(time / 0.05) }, (_, i) => (i + 1) * 0.05);
     const straight = (t) => (throwing() ? pathAt(state.time + t) : lift(G.add(point, G.scale(velocity, t))));
     const times = Array.from({ length: 41 }, (_, i) => time * i / 40);
+    if (catching) return { real: $("steady").checked ? times.map(straight) : null, steady: belief(marks, straight) };
     return {
       real: (throwing() ? times : [0, time]).map(straight),
       steady: {
@@ -144,6 +147,18 @@
         dots: G.geodesic(point, velocity, marks).map(lift),
         realDots: marks.map(straight),
       },
+    };
+  }
+
+  /** Where the player expects the ball to go, until the planned catch. */
+  function belief(marks, straight) {
+    const plan = catching.planAt(state.time);
+    const until = plan ? plan.from + plan.time - state.time : 0;
+    if (until <= 0) return { curve: [], dots: [], realDots: marks.map(straight) };
+    const at = (t) => catching.belief(plan, state.time + t);
+    return {
+      curve: Array.from({ length: 41 }, (_, i) => at(until * i / 40)),
+      dots: marks.filter((t) => t <= until).map(at), realDots: marks.map(straight),
     };
   }
 
@@ -203,10 +218,10 @@
     const [from, to] = span();
     const at = (t) => pathAt(t, now.centre);
     // The whole path changes only with the setup, not with the puck.
-    const key = JSON.stringify([state.setup, state.path, state.ball, state.size, now.centre, from, $("expects").value]);
+    const key = JSON.stringify([state.setup, state.path, state.ball, state.size, now.centre, from, to, $("expects").value, state.attempt]);
     if (whole.key !== key) {
       const points = Array.from({ length: 321 }, (_, i) => at(from + (to - from) * i / 320));
-      whole = { key, points, samples: points.map((p) => G.REFERENCE / G.norm(p)), curves: throwing() ? accelerations(from, to) : null };
+      whole = { key, points, samples: points.map((p) => G.REFERENCE / G.norm(p)), curves: state.setup === "ball" ? accelerations(from, to) : null };
     }
     // Marks on the stretch behind and ahead of the puck, without the rest of the round.
     const marks = state.held ? [] : Array.from({ length: 16 }, (_, i) => state.time + (i - 7.5) * MARK_STEP)
@@ -214,11 +229,11 @@
     if (canvases.perceived.visible) {
       const ratio = fit(canvases.perceived);
       Figures.drawPerceived(canvases.perceived.view, {
-        size: flat(), centre: now.centre, point: now.point, trail: whole.points, marks, ratio, ball: throwing() ? state.ball.radius : 0,
+        size: flat(), centre: now.centre, point: now.point, trail: whole.points, marks, ratio, ball: throwing() ? state.ball.radius : 0, hand: catching ? handTrail() : null,
         azimuth: rad(state.perceivedView[0]), elevation: rad(state.perceivedView[1]),
       });
     }
-    if (canvases.chart.visible) {
+    if (canvases.chart.visible && !catching) {
       const ratio = fit(canvases.chart);
       if (throwing()) Figures.drawAcceleration(canvases.chart.view, { curves: whole.curves, now: state.time, period: to, ratio });
       else Figures.drawChart(canvases.chart.view, {
@@ -265,6 +280,67 @@
     if (canvases.joints.visible) Figures.drawJoints(canvases.joints.view, { angles, fan, plan, ratio: fit(canvases.joints) });
   }
 
+  // --- The player who catches the ball ---
+
+  const inRoom = (p) => p.map((v, i) => v + Catch.SHOULDER[i]);
+  const handAt = (t) => inRoom(Arm3D.joints(catching.arm(t)).hand);
+  let shapes = null; // drawings that change only with the throw
+
+  /** What the figures of the catch show, worked out once for each throw. */
+  function catchShapes() {
+    if (shapes) return shapes;
+    const step = 0.01;
+    const speed = (arm, t) => {
+      const [a, b] = [t, t + 0.002].map((u) => Arm3D.joints(arm(u)).hand);
+      return G.norm(G.add(a, G.scale(b, -1))) / 0.002;
+    };
+    const until = Math.ceil((catching.end + 0.3) / step);
+    shapes = {
+      step, ways: Catch.landscape(catching.name, catching.radius, 2 * Catch.INTERVAL),
+      speeds: Array.from({ length: until + 1 }, (_, i) => speed(catching.arm, i * step)),
+      plans: catching.plans.map((p) => ({
+        from: p.from, at: p.from + p.time, swivel: p.swivel,
+        values: Array.from({ length: Math.ceil(p.time / step) + 1 }, (_, i) => speed((t) => Catch.along(p, t), i * step)),
+      })),
+      hands: Array.from({ length: 81 }, (_, i) => handAt(catching.end * i / 80)),
+      marks: Array.from({ length: Math.floor(catching.end / MARK_STEP) }, (_, i) => handAt((i + 1) * MARK_STEP)),
+    };
+    return shapes;
+  }
+
+  const handTrail = () => ({ trail: catchShapes().hands, marks: catchShapes().marks, point: handAt(state.time) });
+
+  function drawCatch() {
+    if (!catching) return;
+    const plan = catching.planAt(state.time);
+    if (canvases.ways.visible && catchShapes().ways) {
+      Figures.drawWays(canvases.ways.view, { ways: shapes.ways, plans: shapes.plans, current: plan ? catching.plans.indexOf(plan) : -1, ratio: fit(canvases.ways) });
+    }
+    if (canvases.pace.visible) {
+      const { speeds, step, plans } = catchShapes();
+      Figures.drawHandSpeed(canvases.pace.view, { speeds, step, plans, starts: plans.map((p) => p.from), end: catching.end, now: state.time, ratio: fit(canvases.pace) });
+    }
+    const { caught, end, closest } = catching;
+    let text = plan ? "The hand moves to where the player expects the ball." : catching.plans.length && state.time > end ? "" : "The player watches the ball.";
+    if (state.time > end) text = caught !== null ? "Caught!" : `Missed. The hand was ${Math.max(1, Math.round(100 * closest.gap))} cm from the right place when it was nearest.`;
+    write("outcome", text);
+  }
+
+  function catcherInScene() {
+    const plan = catching.planAt(state.time);
+    const arm = catching.arm(state.time);
+    const { elbow, hand } = Arm3D.joints(arm);
+    const { caught } = catching;
+    const grip = caught === null ? 0 : Math.min(1, Math.max(0, (state.time - caught) / 0.08)) * (catching.radius < 0.06 ? 1 : 0.35);
+    const goal = plan && inRoom(Catch.handFor(plan.ball, catching.radius));
+    return {
+      catcher: [[...Catch.SHOULDER], inRoom(elbow), inRoom(hand), catching.palm(state.time), [grip]],
+      reach: plan ? Array.from({ length: 33 }, (_, i) => inRoom(Arm3D.joints(Catch.along(plan, plan.time * i / 32)).hand)) : null,
+      spot: goal && plan.ball.position, spotRadius: Math.max(0.05, catching.radius * 1.3),
+      spotFacing: goal && G.scale(plan.ball.velocity, 1 / G.norm(plan.ball.velocity)),
+    };
+  }
+
   function verdict() {
     if (!game) return;
     const { round, t } = armNow([0, 0, 0]);
@@ -308,20 +384,20 @@
     // scaled to fit. The ball's arrows are 6 cm for each m/s^2, but at most 1.5 m.
     const moving = G.norm(now.velocity) > 0;
     const arrow = (a) => G.scale(a, throwing() ? Math.min(0.06, 1.5 / G.norm(a)) : 0.13 / now.r);
-    const arrows = !game && $("pull").checked && moving;
+    const arrows = !game && !catching && $("pull").checked && moving;
     room.update({
       point: now.point, curves: curves === "none" ? [] : now[curves].curves,
       dots: curves === "none" ? [] : now[curves].dots, ...pathsAhead(now),
       pull: arrows && G.norm(seeming) > 0.05 ? arrow(seeming) : null,
       gravity: arrows && throwing() ? arrow([0, 0, -Flight.GRAVITY]) : null,
-      ...(game ? armInScene(now) : {}),
+      ...(game ? armInScene(now) : catching ? catcherInScene() : {}),
     });
     if (canvases.room.visible) {
       const ratio = fit(canvases.room);
       const { view } = canvases.room;
       room.drawRoom(view, rad(state.roomView[0]), rad(state.roomView[1]), state.zoom, ratio);
       const [x, y] = room.inRoom(view, G.scale(now.point, 0.5));
-      label(view, `${number(now.r, 2)} m`, [x, y - 14 * ratio], ratio);
+      if (!catching || state.time < catching.end) label(view, `${number(now.r, 2)} m`, [x, y - 14 * ratio], ratio);
     }
     if (canvases.eye.visible) {
       const ratio = fit(canvases.eye);
@@ -348,6 +424,7 @@
     drawRoom(now);
     drawFigures(now);
     drawArm(now);
+    drawCatch();
     writeNumbers(now);
     verdict();
     $("time").value = Math.round(1000 * state.time / period());
@@ -383,16 +460,24 @@
   function arrangeRoom() {
     const above = throwing() ? [0, 2.6, -state.eyeHeight] : centreNow(); // the middle of the room, at table height
     room.arrange(state.eyeHeight, flat(), above, state.setup);
-    if (throwing()) room.placeMachine(Flight.MOUTH, Flight.launch(state.ball.throw), state.ball.radius);
+    if (throwing()) room.placeMachine(Flight.MOUTH, Flight.launch(catching ? catching.name : state.ball.throw), state.ball.radius);
   }
 
   function arrange() {
     state.size = G.table(Number($("size").value));
     $("square").textContent = Math.round(15 * state.size.scale);
     game = state.setup === "hit" ? Arm.game(state.size, $("expects").value) : null;
+    state.ball = { throw: $("throw").value, radius: Number($("ball").value) };
+    const attempt = state.setup === "catch" && JSON.stringify([$("catch-throw").value, $("foresees").value, $("corrects").checked, $("sight").value, state.ball.radius, state.seed]);
+    if (attempt !== state.attempt) {
+      state.attempt = attempt;
+      shapes = null;
+      catching = attempt ? Catch.attempt($("catch-throw").value, {
+        expects: $("foresees").value, corrects: $("corrects").checked, error: Number($("sight").value), radius: state.ball.radius, seed: state.seed,
+      }) : null;
+    }
     state.time %= period();
     state.held = null;
-    state.ball = { throw: $("throw").value, radius: Number($("ball").value) };
     state.eyeHeight = throwing() ? Flight.EYE_HEIGHT - FLOOR.height : game ? Arm.EYE_HEIGHT : Number($("height").value);
     $("height-value").textContent = `${Math.round(100 * $("height").value)} cm`;
     if (room) arrangeRoom();
@@ -417,13 +502,26 @@
     arrange();
   });
   $("ball").addEventListener("change", arrange);
+  for (const id of ["catch-throw", "foresees", "corrects", "sight"]) {
+    $(id).addEventListener("change", () => {
+      state.time = 0;
+      arrange();
+    });
+  }
+  $("again").addEventListener("click", () => {
+    state.seed += 1;
+    state.time = 0;
+    arrange();
+    play(true);
+  });
   $("rate").addEventListener("change", () => { state.rate = Number($("rate").value); });
   $("height").addEventListener("input", arrange);
   $("size").addEventListener("change", arrange);
   $("expects").addEventListener("change", arrange);
 
   // Each setup keeps its own choices. The arm is life-size, so its table is too.
-  const kept = { hit: { size: "1", curves: "none", view: [-50, 38] }, ball: { size: "2", curves: "none", view: [-28, 12] }, watch: null };
+  const SETUPS = ["watch", "hit", "ball", "catch"];
+  const kept = { hit: { size: "1", curves: "none", view: [-50, 38] }, ball: { size: "2", curves: "none", view: [-28, 12] }, catch: { size: "2", curves: "none", view: [-8, 14] }, watch: null };
   function choose(setup) {
     if (setup !== state.setup) {
       kept[state.setup] = { size: $("size").value, curves: $("curves").value, view: state.roomView };
@@ -432,11 +530,11 @@
       state.time = 0;
       state.zoom = 1;
     }
-    for (const name of ["watch", "hit", "ball"]) $(`setup-${name}`).setAttribute("aria-pressed", name === setup);
+    for (const name of SETUPS) $(`setup-${name}`).setAttribute("aria-pressed", name === setup);
     for (const part of document.querySelectorAll("[data-setup]")) part.hidden = !part.dataset.setup.split(" ").includes(setup);
     arrange();
   }
-  for (const name of ["watch", "hit", "ball"]) $(`setup-${name}`).addEventListener("click", () => choose(name));
+  for (const name of SETUPS) $(`setup-${name}`).addEventListener("click", () => choose(name));
   for (const [id, factor] of [["nearer", 1.25], ["farther", 0.8]]) {
     $(id).addEventListener("click", () => {
       state.zoom = Math.min(4, Math.max(0.5, state.zoom * factor));
