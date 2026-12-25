@@ -11,6 +11,10 @@ or let the arm of the 2015 paper hit it into the goal.
 
 [![An observer watches an air hockey puck in a 3D room, next to the same scene through the observer's eyes](docs/air-hockey/preview.jpg)](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
 
+**[Turn the 3D figures yourself](https://robinbye.github.io/neuroengineering-simulations/)**:
+the original interactive figures, Figures 6 and 7 of the 2018 paper and
+Figure 4 of the 2021 paper.
+
 > [!WARNING]
 > This Python port from the original Matlab and Simulink programs and the wiki were
 > automatically created by Claude, an AI model from Anthropic, with
