@@ -3,11 +3,11 @@
     python studies/recorded_reaches/figure_c.py
 """
 
-# Shows: Pointing with measured joint angles: error of three models, and whether it depends on inertia.
+# Shows: Pointing with measured joint angles: error of three models, and whether it depends on inertia and zero angles.
 # Methods:
 # 1. Error is the RMS distance between recorded and predicted hand path, in per cent of the reach.
 # 2. Each dot is one of 17 people; bars are bootstrap 95 % intervals of the mean.
-# 3. The right panel repeats the comparison with other inertias, per person, as differences.
+# 3. The right panel repeats the comparison with other inertias and joint zeros, per person, as differences.
 
 from __future__ import annotations
 
@@ -24,11 +24,13 @@ from figure import BLUE, GREY, INK, ORANGE, STYLE, interval
 from four_joints import MODELS
 
 HERE = Path(__file__).parent
-NAMES = {"score": "2015 paper's arm", "score forearm x0.5": "Forearm half as heavy",
+NAMES = {"score": "Main result (flexion + 20°)", "score forearm x0.5": "Forearm half as heavy",
          "score forearm x2": "Forearm twice as heavy",
          "score upper arm x2": "Upper arm twice as heavy",
          "score lengthwise x10": "Lengthwise inertia × 10",
-         "score motors": "Inertia of motors added"}
+         "score motors": "Inertia of motors added",
+         "score flexion +0": "Flexion zero as recorded", "score flexion +10": "Flexion + 10°",
+         "score flexion +30": "Flexion + 30°", "score elbow +20": "Elbow + 20° instead"}
 
 
 def errors(ax, people, rng):
@@ -55,16 +57,16 @@ def differences(ax, people, rng):
     ax.axvline(0, color=INK, lw=0.9)
     ax.set_yticks(y, NAMES.values())
     ax.set(xlabel="Error of the geodesic minus error of the other (points)\n"
-           "left of 0: the geodesic is better", title="Does it depend on the assumed inertia?",
+           "left of 0: the geodesic is better", title="Other inertias and zero angles",
            ylim=(y[-1] - 0.5, 0.5))
-    ax.legend(loc="upper center", bbox_to_anchor=(0.4, -0.26), ncols=1)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.4, -0.2), ncols=1)
 
 
 def draw():
     people = json.loads((HERE / "results_c.json").read_text())["people"]
     rng = np.random.default_rng(2015)
     plt.rcParams.update(STYLE)
-    figure, axes = plt.subplots(1, 2, figsize=(9.2, 4.3), layout="constrained")
+    figure, axes = plt.subplots(1, 2, figsize=(9.2, 5), layout="constrained")
     errors(axes[0], people, rng)
     differences(axes[1], people, rng)
     for ax, letter in zip(axes, "ab"):

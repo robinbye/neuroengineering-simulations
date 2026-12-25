@@ -10,9 +10,9 @@ rules were written down before any model was compared with a recording, in
 
 **Partly.** Geodesics predict that hand paths bend, and which way. With measured joint
 angles, or with a heavy object that people both see and feel, a geodesic describes
-the path clearly better than a straight hand path. But it is not special: with measured joint angles, a
-straight line in the joint angles does as well, and people bend more than the
-geodesic. In short reaches in front of the body, geodesic and straight hand path are level.
+the path clearly better than a straight hand path. With measured joint angles it is not
+clearly better than a straight line in the joint angles, and people bend more than
+the geodesic. In short reaches in front of the body, geodesic and straight hand path are level.
 
 ![Comparison](comparison.png)
 
@@ -21,7 +21,7 @@ of the length of the reach. Lower is better.
 
 | | People | Movements used | Geodesic | Straight in joint angles | Straight hand path |
 |---|---|---|---|---|---|
-| Pointing, joint angles measured | 17 | 997 | **4.3** | **4.4** | 6.5 |
+| Pointing, joint angles measured | 17 | 996 | **4.8** | 5.6 | 7.1 |
 | Free reaches, shoulder unknown | 20 | 18,645 | 1.32 | 1.64 | 1.33 |
 | Heavy object, seen and felt | 8 | 3,706 | **6.5** | 8.6 | 8.0 |
 | Heavy object, felt but not seen | 8 | 3,761 | 8.6 | 12.0 | **4.5** |
@@ -31,13 +31,13 @@ Movements used are from all ten practice blocks; the errors for the objects are 
 blocks 6 to 10. The object models have nothing to adjust. For the free reaches,
 the geodesic and the joint line may each choose a shoulder and an arm size.
 
-* **Pointing, joint angles measured** (data set C, 62 cm on average, in three
-  dimensions). This was added to settle what the unknown shoulder left open, and
-  nothing is fitted. The geodesic beats the straight hand path by 2.2 points (95 % interval 1.8
-  to 2.7; 17 of 17 people), and still does when the assumed inertia is changed (figure
-  below). It is level with the joint line (difference -0.1, interval -1.3 to 1.1; 10 of 17). The
-  paths bend 1.6 times as much as the geodesic (1.4 to 1.8). For the elbow's path the joint line is
-  slightly better (1.1 against 1.2; 16 of 17 people).
+* **Pointing, joint angles measured** (data set C, 61 cm on average, in three
+  dimensions). This was added to settle what the unknown shoulder left open, and no model
+  is fitted. The geodesic beats the straight hand path by 2.2 points (95 % interval 1.7
+  to 2.8; 16 of 17 people), and still does with every other inertia and joint zero that was
+  tried (figure below). Against the joint line it is ahead by 0.7, which is not
+  certain (interval -0.2 to 1.7; 10 of 17). The paths bend 1.4 times as much as the
+  geodesic (1.2 to 1.7). For the elbow's path the two are close (1.27 and 1.19).
 * **Heavy object, seen and felt.** The geodesic beats the straight hand path by 1.5
   points (95 % interval 0.4 to 2.6; 7 of 8 people) and the joint line by 2.1 (1.3 to
   2.7; 8 of 8). The paths have 0.70 of the geodesic's bend (0.55 to 0.88). This
@@ -81,14 +81,17 @@ the geodesic and the joint line may each choose a shoulder and an arm size.
 * All 20 people got the largest arm allowed (1.1 times the 2015 paper's), probably because geodesics
   are straighter for a longer arm. The shoulder was not measured. This is the
   main weakness of the free-reach comparison.
-* In data set C people wore an exoskeleton that carries its own weight but adds an
-  unstated inertia. If its motors add 0.1 kg m² to each joint, the geodesic
-  also beats the joint line (15 of 17 people). With the other five inertias the two are level. Knowing the exoskeleton's
-  real inertia could therefore decide between them.
-* When the exoskeleton resists the movement ("Viscous"), the joint line fits better than the geodesic (4.4 against
-  6.5). The theory makes no claim there, since the motion is not free of outside forces.
-* For 15 of the 997 movements in data set C the search found no geodesic. They are left out for all
-  three models. The segment lengths are the source's, the same for everyone.
+* A first result for data set C used wrong shoulder axes and was withdrawn, see
+  [PROTOCOL.md](PROTOCOL.md). The conclusion stayed the same after the correction. The recorded zero of
+  shoulder flexion seems to be off by about 20 degrees. That was estimated
+  from the targets alone, which had to be in the same place in both conditions.
+* In data set C people wore an exoskeleton that adds an unstated
+  inertia. In four of the nine variations (a light forearm, a heavy upper arm, motors, another
+  elbow zero) the geodesic also beats the joint line; in the other five it does not
+  clearly. Knowing the exoskeleton's real inertia and zeros could decide it.
+* When the exoskeleton resists the movement ("Viscous"), no model is clearly best (7.1, 8.7 and
+  8.0). The theory makes no claim there, since the motion is not free of outside forces.
+* The segment lengths in data set C are the source's, the same for everyone.
 * Eight people per group is few.
 * Only the path is compared, not the timing. A geodesic at constant energy starts at full
   speed, which no hand does; minimum jerk fits the timing better for all 44 people in A and B.
@@ -122,7 +125,7 @@ python studies/recorded_reaches/download.py          # data sets B and C, 116 MB
 python studies/recorded_reaches/download.py --free   # free reaches, streams 16 GB
 python studies/recorded_reaches/analyse.py           # one or two minutes
 python studies/recorded_reaches/figure.py
-python studies/recorded_reaches/four_joints.py       # data set C, about four minutes
+python studies/recorded_reaches/four_joints.py       # data set C, about a minute
 python studies/recorded_reaches/figure_c.py
 ```
 

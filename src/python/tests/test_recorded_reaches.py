@@ -61,9 +61,21 @@ def test_four_joint_geodesic_in_a_plane_matches_the_two_joint_arm():
     expected = study.even_spacing(flat.hand(study.geodesic(flat, start, end, 100)))[0]
     a, b = (np.array([[0, 0, *q[0]]]) for q in (start, end))
     found = study.even_spacing(joints.hand(joints.geodesic(a, b, joints.BODY)))[0]
-    # x of the plane points down and y forward
-    assert np.abs(found[:, 1]).max() < 1e-6
-    assert np.abs(found[:, [0, 2]] - expected).max() < 1e-4
+    # x of the plane points down and y ahead
+    assert np.abs(found[:, 0]).max() < 1e-6
+    assert np.abs(found[:, [2, 1]] * [-1, 1] - expected).max() < 1e-4
+
+
+def test_axes_of_the_exoskeleton():
+    """Right arm; right, ahead, up. Each angle moves the arm as the paper says."""
+    quarter, whole = np.pi / 2, joints.UPPER + joints.FORE
+    assert joints.hand([0, 0, 0, 0]) == pytest.approx([0, 0, -whole])  # hangs
+    assert joints.hand([quarter, 0, 0, 0]) == pytest.approx([whole, 0, 0])  # lifted sideways
+    assert joints.hand([0, 0, quarter, 0]) == pytest.approx([0, whole, 0])  # lifted ahead
+    # hanging upper arm, elbow bent: the forearm points ahead, and turns inward
+    assert joints.hand([0, 0, 0, quarter]) == pytest.approx([0, joints.FORE, -joints.UPPER])
+    turned = joints.hand([0, quarter, 0, quarter])
+    assert turned == pytest.approx([-joints.FORE, 0, -joints.UPPER])
 
 
 def test_four_joint_geodesic_has_constant_energy_and_is_shorter():

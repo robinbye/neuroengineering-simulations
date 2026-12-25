@@ -2,8 +2,10 @@
 
     python studies/recorded_reaches/four_joints.py      # writes results_c.json
 
-The angles are those of the exoskeleton: flexion, abduction and again flexion of the
-upper arm, then the elbow (0 when straight). Axes: down, sideways, forward. A geodesic is found as the
+The angles are those of the exoskeleton, as its paper describes them: elevation about the front-back
+axis, inward rotation about the vertical axis, flexion about the sideways axis, and the elbow (0 when
+straight). Axes: right, ahead, up, from a right shoulder. The Jacobians in the file belong to other
+axes, which put the same target in different places (see PROTOCOL.md); do not use them. A geodesic is found as the
 path of least energy between two postures, not by shooting as in ``geodesics/reach.py``.
 """
 
@@ -26,6 +28,10 @@ HERE = Path(__file__).parent
 MODELS = ("geodesic", "joint line", "hand line")
 UPPER, FORE = 0.357, 0.49
 PEOPLE = range(17)
+#: Added to flexion and elbow (degrees). Chosen so that the two conditions reach the same targets.
+OFFSET = (20, 0)
+OTHER_OFFSETS = {"flexion +0": (0, 0), "flexion +10": (10, 0), "flexion +30": (30, 0),
+                 "elbow +20": (0, 20)}
 
 
 @dataclass(frozen=True)
@@ -63,8 +69,8 @@ def axes(q):
     normal of that plane."""
     q1, q2, q3, q4 = np.moveaxis(np.asarray(q, float), -1, 0)
     c1, s1, c2, s2 = np.cos(q1), np.sin(q1), np.cos(q2), np.sin(q2)
-    first = np.stack([c2 * c1, -s2, c2 * s1], -1)
-    second = np.stack([-s1, 0 * s1, c1], -1)
+    first = np.stack([s1, 0 * s1, -c1], -1)  # the hanging arm, after elevation
+    second = np.stack([-s2 * c1, c2, -s2 * s1], -1)  # where flexion takes it
     normal = np.cross(first, second)
 
     def along(angle):
@@ -103,6 +109,9 @@ def geodesic(a, b, body: Body, steps=40, modes=12, rounds=150):
     The path is a straight line in the angles plus sine waves. The sum of the
     squared steps of ``features`` is made least with the Levenberg-Marquardt method.
     """
+    if len(a) > 24:  # small groups, so that a few slow ones do not hold up the rest
+        return np.concatenate([geodesic(a[i:i + 24], b[i:i + 24], body, steps, modes, rounds)
+                               for i in range(0, len(a), 24)])
     base = straight(a, b, steps)
     s = np.linspace(0, 1, steps + 1)
     wave = np.sin(np.pi * np.outer(s, np.arange(1, modes + 1)))
@@ -147,7 +156,7 @@ def geodesic(a, b, body: Body, steps=40, modes=12, rounds=150):
     return q
 
 
-def movements(person: int, condition="Natural"):
+def movements(person: int, condition="Natural", offset=OFFSET):
     """Postures of the usable movements, trimmed, and their targets."""
     from scipy.io import loadmat
 
@@ -161,7 +170,7 @@ def movements(person: int, condition="Natural"):
             continue
         for k, target in enumerate(c.targets):
             for trial in np.atleast_1d(target.trials):
-                q = np.asarray(trial.q, float)
+                q = np.asarray(trial.q, float) + np.radians([0, 0, *offset])
                 x = hand(q)
                 v = np.linalg.norm(np.gradient(x, axis=0), axis=1)
                 top = int(v.argmax())
@@ -228,6 +237,13 @@ def score(x, model, target):
     return out
 
 
+def score_with_offset(number, offset):
+    q, target, _ = movements(number, offset=offset)
+    x = np.concatenate([even_spacing(hand(p)[None]) for p in q])
+    a, b = np.array([p[0] for p in q]), np.array([p[-1] for p in q])
+    return score(x, predict(a, b, BODY), target)
+
+
 def person(number, condition="Natural"):
     q, target, why = movements(number, condition)
     x = np.concatenate([even_spacing(hand(p)[None]) for p in q])
@@ -273,8 +289,13 @@ def main():
     rng = np.random.default_rng(2015)
     with ProcessPoolExecutor() as pool:
         natural = pool.map(person, PEOPLE)
-        viscous = list(pool.map(person, PEOPLE, ["Viscous"] * len(PEOPLE)))
-        natural = list(natural)
+        viscous = pool.map(person, PEOPLE, ["Viscous"] * len(PEOPLE))
+        offsets = {k: pool.map(score_with_offset, PEOPLE, [v] * len(PEOPLE))
+                   for k, v in OTHER_OFFSETS.items()}
+        natural, viscous = list(natural), list(viscous)
+        for name, scores in offsets.items():
+            for one, value in zip(natural, scores):
+                one[f"score {name}"] = value
     keys = [k for k in natural[0] if k.startswith(("score", "simulated"))]
     result = {"people": natural, "viscous": viscous,
               "summary": {k: summary(natural, k, rng) for k in keys}}
