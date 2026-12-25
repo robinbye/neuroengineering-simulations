@@ -48,3 +48,6 @@ works without a build. Install [Emscripten](https://emscripten.org/docs/getting_
 
     emcmake cmake -S src/threepp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
     cmake --build build
+    python src/python/figures/web_versions.py
+
+The last line makes browsers fetch the new file.
