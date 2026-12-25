@@ -111,3 +111,52 @@ Made after the first run of the comparison:
   its full length to reach a target. A first trial on one person showed missing values there.
 * A mirrored version of data set A was added as a control, because the
   camera's orientation is not stated and a curve could match the arm by chance.
+
+## Data set C: measured joint angles
+
+Added on 2026-12-25, after the results for A and B were known, because the unknown
+shoulder in A could change its outcome. These rules were committed before any model was
+compared with data set C. Until then only its layout, its joint angles' geometry and the number of
+movements had been looked at.
+
+**Data.** Experiment 1 of a 2022 study in PLoS ONE
+([doi 10.1371/journal.pone.0278228](https://doi.org/10.1371/journal.pone.0278228), CC BY 4.0): 17 people
+point at three targets (high, forward, inward), about 20 times each. They wear an exoskeleton
+(ABLE) that measures three shoulder angles and the elbow angle, and carries its
+own weight. The wrist is fixed. There are two conditions, "Natural" (the
+exoskeleton only follows) and "Viscous" (it resists). Only "Natural" is a test
+of the theory. "Viscous" is reported beside it.
+
+**Geometry.** The Jacobians in the file show an upper arm of 0.357 m and 0.49 m from elbow to
+fingertip for everyone. They fit the recorded angles to within rounding, apart from the sign of
+one column. So hand and elbow follow from the angles, and the shoulder is at the origin.
+
+**Models.** Nothing is fitted. Each model joins the measured first and last posture:
+
+1. the geodesic of the four-joint arm,
+2. a straight line in the four recorded angles,
+3. a straight hand path (minimum jerk follows the same path).
+
+The arm's mass and inertia are those of the 2015 paper. The upper arm's centre of
+mass and inertia are scaled to its length; the forearm's stay as they are. Inertia
+about a segment's own length, which that paper lacks, is taken as that of a
+cylinder: 0.0026 and 0.0013 kg m².
+
+**Movements.** From the first to the last sample with a hand speed above 10 % of the
+peak around that peak. Left out: a path longer than 1.5 times the
+distance from start to end, or a distance under 10 cm.
+
+**Score.** As for A and B, now in three dimensions: RMS distance between hand paths at 101
+equal steps of path length, in per cent of the distance; averaged within a target, then over
+targets, then over people; paired differences with bootstrap intervals and Wilcoxon
+tests; "better" only if the interval excludes zero. The share of the geodesic's bend uses the deviation from the
+straight hand path as a vector. Secondary: the same error for the elbow, geodesic against joint line.
+
+**Sensitivity.** The exoskeleton adds inertia that the source does not state. The comparison is repeated
+with the forearm's mass and inertia times 0.5 and 2, the upper arm's times 2, both
+lengthwise inertias times 10, and 0.1 kg m² added to the rate of each of the four angles (motors).
+The conclusion holds only if it is the same in all of these.
+
+**Model recovery.** Simulated people follow each model exactly, plus each person's own
+deviations from their average path to the same target. If the true model does not
+win, the result is "undecided".
