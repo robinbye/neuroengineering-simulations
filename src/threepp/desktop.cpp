@@ -706,9 +706,9 @@ namespace {
     };
 
     int failed(const std::string& reason) {
-        const std::string message = "The air hockey scene could not start. It needs OpenGL 3.3.\n" + reason;
+        const std::string message = "The program could not start. It needs OpenGL 3.3.\n" + reason;
 #ifdef _WIN32
-        MessageBoxA(nullptr, message.c_str(), "Air hockey as we see it", MB_ICONERROR);
+        MessageBoxA(nullptr, message.c_str(), "Moving objects as we see them", MB_ICONERROR);
 #else
         std::cerr << message << std::endl;
 #endif
@@ -719,7 +719,7 @@ namespace {
 
 int main() {
     try {
-        Canvas canvas(Canvas::Parameters().title("Air hockey as we see it").size(1280, 680).antialiasing(4));
+        Canvas canvas(Canvas::Parameters().title("Moving objects as we see them").size(1280, 680).antialiasing(4));
         Program program(canvas);
         program.run();
         return 0;

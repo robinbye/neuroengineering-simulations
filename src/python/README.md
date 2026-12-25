@@ -28,10 +28,10 @@ The [interactive 3D figures](https://robinbye.github.io/neuroengineering-simulat
 `docs/figures.js`. To make that file again, run `python figures/interactive.py`.
 To see the page on your own computer, open `docs/index.html` in a browser.
 
-The [air hockey page](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
+The page [Moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
 puck and how it looks to an observer, an arm that hits it, and an arm that catches a ball, with Figures 6 and 7 of the 2018 paper recomputed for each position of the
 puck. It calculates everything in the browser: the geometry of vision is in `docs/air-hockey/geometry.js`, the arm in
-`docs/air-hockey/arm.js` a thrown ball in `docs/air-hockey/flight.js`, and the arm that catches it in `arm3d.js` and `catch.js` there. The tests compare them with `geodesics/visual.py`, `geodesics/arm.py` and `geodesics/arm3d.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
+`docs/air-hockey/arm.js`, a thrown ball in `docs/air-hockey/flight.js`, and the arm that catches it in `arm3d.js` and `catch.js` there. The tests compare them with `geodesics/visual.py`, `geodesics/arm.py` and `geodesics/arm3d.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
 
 The images go to `output/`. The images in `output/compare/` show the *Vision*
 figures next to the published ones. To make those again, run
@@ -47,7 +47,7 @@ pytest
 The arm model is compared with every grid line stored in the saved Matlab
 figures for 2015 and 2021. The visual-space model is compared with an exact
 formula and with saved Matlab figures. The arm that moves in three dimensions is compared with the
-formulas of Biess et al. (2011) and with the two-link arm. The air hockey page is compared with these
+formulas of Biess et al. (2011) and with the two-link arm. The web page is compared with these
 models. Those tests need [Node.js](https://nodejs.org/) and are skipped without it.
 
 ## Use the models

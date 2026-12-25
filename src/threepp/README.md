@@ -1,6 +1,6 @@
-# The air hockey scene in threepp
+# The scene with the puck and the ball, in threepp
 
-The 3D scene on the [air hockey page](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
+The 3D scene on the page [Moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
 is drawn with [threepp](https://github.com/markaren/threepp), Lars Ivar Hatledal's C++ library.
 The same code becomes two things:
 

@@ -5,12 +5,12 @@
 Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
-**[Try it in your browser: air hockey as we see it](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)**.
+**[Try it in your browser: moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)**.
 Watch or drag a puck and see how its size, speed and path look to an observer,
 or let the arm of the 2015 paper hit it into the goal. You can also watch a thrown ball,
 which gravity pulls down, and an arm with four joint angles that catches it.
 
-[![An observer watches an air hockey puck in a 3D room, next to the same scene through the observer's eyes](docs/air-hockey/preview.jpg)](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
+[![An observer watches a moving puck in a 3D room, next to the same scene through the observer's eyes](docs/air-hockey/preview.jpg)](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
 
 **[Turn the 3D figures yourself](https://robinbye.github.io/neuroengineering-simulations/)**:
 the original interactive figures, Figures 6 and 7 of the 2018 paper and
@@ -149,8 +149,8 @@ programs. They do not test the theory itself.
   how to reproduce the figures
 * [`src/python`](src/python/README.md): the simulations in Python, with one
   script for each paper figure. Start here to run something
-* [`docs`](docs): the web pages with the interactive 3D figures and the [air hockey scene](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
-* [`src/threepp`](src/threepp/README.md): the 3D air hockey scene in C++, drawn with threepp, for
+* [`docs`](docs): the web pages with the interactive 3D figures and the [scene with the puck and the ball](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
+* [`src/threepp`](src/threepp/README.md): the 3D scene in C++, drawn with threepp, for
   the web page and as a desktop program
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
