@@ -29,6 +29,8 @@ else () # the desktop program
     add_executable(air-hockey room.cpp motion.cpp pictures.cpp desktop.cpp)
     target_compile_features(air-hockey PRIVATE cxx_std_20)
     target_link_libraries(air-hockey PRIVATE threepp::threepp)
+    # desktop.cpp waits for the mouse and the keys with threepp's own GLFW.
+    target_include_directories(air-hockey PRIVATE ${threepp_SOURCE_DIR}/src/external/glfw/include)
     # Without the compiler's own libraries, the program also runs on other computers.
     if (WIN32)
         target_link_options(air-hockey PRIVATE -static -mwindows)
