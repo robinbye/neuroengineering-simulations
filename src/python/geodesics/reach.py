@@ -109,9 +109,9 @@ def hand_line(start, end, samples: int = 101) -> np.ndarray:
 
 
 def even_spacing(paths, samples: int = 101) -> np.ndarray:
-    """Resample paths (n, m, 2) to points at equal distances along their length."""
+    """Resample paths (n, m, d) to points at equal distances along their length."""
     paths = np.asarray(paths, float)
-    out = np.full((len(paths), samples, 2), np.nan)
+    out = np.full((len(paths), samples, paths.shape[2]), np.nan)
     for i, p in enumerate(paths):
         p = p[np.isfinite(p).all(-1)]
         if len(p) < 2:
@@ -121,5 +121,5 @@ def even_spacing(paths, samples: int = 101) -> np.ndarray:
             continue
         keep = np.r_[True, np.diff(s) > 0]
         u = np.linspace(0, s[-1], samples)
-        out[i] = np.stack([np.interp(u, s[keep], p[keep, k]) for k in (0, 1)], -1)
+        out[i] = np.stack([np.interp(u, s[keep], x[keep]) for x in p.T], -1)
     return out

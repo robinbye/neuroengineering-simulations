@@ -1,6 +1,6 @@
-"""Fetch the two open data sets into ``data/`` (not kept in the repository).
+"""Fetch the open data sets into ``data/`` (not kept in the repository).
 
-    python studies/recorded_reaches/download.py          # B only, 48 MB
+    python studies/recorded_reaches/download.py          # B and C, 116 MB
     python studies/recorded_reaches/download.py --free   # A as well
 
 Data set A lies in EEG files of 16 GB in total. They are read as a stream and only
@@ -20,6 +20,7 @@ import numpy as np
 from movements import DATA
 
 B_URL = "https://pmc-oa-opendata.s3.amazonaws.com/PMC4818082.1/pcbi.1004861.s002.zip"
+C_URL = "https://pmc-oa-opendata.s3.amazonaws.com/PMC9757603.1/pone.0278228.s002.zip"
 A_TEXT = "https://raw.githubusercontent.com/nemarDatasets/nm000162/v1.0.3/"
 A_FILES = "https://nemar.s3.us-east-2.amazonaws.com/nm000162/objects/"
 KEEP = 10  # every 10th of 500 samples per second; the camera gave 30
@@ -88,9 +89,10 @@ if __name__ == "__main__":
     parser.add_argument("--free", action="store_true", help="also stream data set A (16 GB)")
     args = parser.parse_args()
     DATA.mkdir(exist_ok=True)
-    if not (DATA / "B.zip").exists():
-        (DATA / "B.zip").write_bytes(read(B_URL))
-        print("data set B")
+    for name, url in (("B", B_URL), ("C", C_URL)):
+        if not (DATA / f"{name}.zip").exists():
+            (DATA / f"{name}.zip").write_bytes(read(url))
+            print("data set", name)
     if args.free:
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(person, range(1, 21)))

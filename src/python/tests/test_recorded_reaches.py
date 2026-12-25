@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "studies" / "recorded_reaches"))
 import analyse as study  # noqa: E402
+import four_joints as joints  # noqa: E402
 
 PAIR = [np.array([study.TARGETS[p[i]] for p in study.PAIRS]) for i in (0, 1)]
 
@@ -48,3 +49,36 @@ def test_metric_of_the_object_alone_gives_the_same_path(monkeypatch):
 def test_minimum_jerk_progress():
     p = study.minimum_jerk()
     assert p[[0, 50, 100]] == pytest.approx([0, 0.5, 1], abs=1e-4)
+
+
+# The four-joint arm of data set C.
+
+def test_four_joint_geodesic_in_a_plane_matches_the_two_joint_arm():
+    """Without sideways motion the four-joint arm is the arm of the 2015 paper."""
+    start, end = np.array([[0.2, 1.0]]), np.array([[0.8, 1.5]])
+    flat = study.Arm(l1=joints.UPPER, l2=joints.FORE, m1=joints.BODY.m1, m2=joints.BODY.m2,
+                     a1=joints.BODY.a1, a2=joints.BODY.a2, i1=joints.BODY.i1, i2=joints.BODY.i2)
+    expected = study.even_spacing(flat.hand(study.geodesic(flat, start, end, 100)))[0]
+    a, b = (np.array([[0, 0, *q[0]]]) for q in (start, end))
+    found = study.even_spacing(joints.hand(joints.geodesic(a, b, joints.BODY)))[0]
+    # x of the plane points down and y forward
+    assert np.abs(found[:, 1]).max() < 1e-6
+    assert np.abs(found[:, [0, 2]] - expected).max() < 1e-4
+
+
+def test_four_joint_geodesic_has_constant_energy_and_is_shorter():
+    a, b = np.array([[0.05, 0.3, 0.1, 1.0]]), np.array([[0.1, 0.1, 0.8, 0.9]])
+    path = joints.geodesic(a, b, joints.BODY)
+    speed = np.linalg.norm(np.diff(joints.features(path, joints.BODY), axis=1), axis=-1)[0]
+    line = np.diff(joints.features(joints.straight(a, b, 40), joints.BODY), axis=1)
+    assert np.ptp(speed) < 0.01 * speed.mean()
+    assert speed.sum() < np.linalg.norm(line, axis=-1).sum()
+
+
+def test_features_have_the_energy_of_a_swinging_arm():
+    """Straight arm turning about the shoulder: twice the energy is the total inertia."""
+    b, h = joints.BODY, 1e-6
+    q = np.array([[0, 0, -h, 0], [0, 0, h, 0]])
+    speed = np.diff(joints.features(q, b), axis=0)[0] / (2 * h)
+    inertia = b.i1 + b.m1 * b.a1**2 + b.i2 + b.m2 * (joints.UPPER + b.a2) ** 2
+    assert speed @ speed == pytest.approx(inertia)
