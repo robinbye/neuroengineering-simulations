@@ -36,55 +36,70 @@ namespace motion {
 
         struct Course {
             Vec3 to;
-            double time, stop = 0;
+            double time;
         };
 
-        Course course(Throw name) {
+        /// From further away, the path is an enlarged copy of the one from 6 m.
+        Course course(Throw name, double distance) {
             constexpr Vec3 hand{0.2, 0.55, -0.25};
+            const auto towards = [&](const Vec3& to, double time) { return Course{to, time * std::sqrt(distance / nearby)}; };
+            // At 45 degrees, and back at eye level after this share of the distance
+            const auto across = [&](double range) { return Course{{0, distance * (1 - range), 0}, std::sqrt(2 * range * distance / gravity)}; };
             switch (name) {
-                case Throw::Lob: return {hand, 1.1};
-                case Throw::Fast: return {hand, 0.5};
-                case Throw::High: return {{0.35, 0.4, 0.2}, 1.1};
-                case Throw::Chest: return {{-0.1, 0.5, -0.2}, 0.5};
-                case Throw::Wide: return {{0.62, 0.4, 0.02}, 0.9};
-                case Throw::Low: return {{-0.08, 0.45, -0.52}, 0.8};
-                case Throw::Past: return {{1.2, -0.6, 0.1}, 0.9};
+                case Throw::Lob: return towards(hand, 1.1);
+                case Throw::Fast: return towards(hand, 0.5);
+                case Throw::High: return towards({0.35, 0.4, 0.2}, 1.1);
+                case Throw::Chest: return towards({-0.1, 0.5, -0.2}, 0.5);
+                case Throw::Wide: return towards({0.62, 0.4, 0.02}, 0.9);
+                case Throw::Low: return towards({-0.08, 0.45, -0.52}, 0.8);
+                case Throw::Past: return towards({1.2, -0.6, 0.1}, 0.9);
+                case Throw::Short: return across(0.7);
+                case Throw::Long: return across(1.3);
                 case Throw::Eyes: break;
             }
-            return {{0, 0, 0}, std::sqrt(2 * mouth[1] / gravity), 0.5};
+            return across(1);
+        }
+
+        /// Whether a throw at 45 degrees is over. The others end where they are going.
+        bool over(Throw name, const Vec3& at) {
+            if (name == Throw::Short) return at[2] <= 0.05 - ballEyeHeight;
+            if (name == Throw::Long) return at[1] <= 0.5;
+            return norm(at) <= 0.5 || at[1] < 0;
         }
 
     }// namespace
 
-    Vec3 launch(Throw name) {
-        const auto [to, time, stop] = course(name);
-        Vec3 velocity = scale(minus(to, mouth), 1 / time);
+    Vec3 mouth(double distance) { return {0, distance, 0}; }
+
+    Vec3 launch(Throw name, double distance) {
+        const auto [to, time] = course(name, distance);
+        Vec3 velocity = scale(minus(to, mouth(distance)), 1 / time);
         velocity[2] += gravity * time / 2;
         return velocity;
     }
 
-    Ball fly(Throw name, double t) {
-        const Vec3 start = launch(name);
-        Vec3 position = add(mouth, scale(start, t));
+    Ball fly(Throw name, double t, double distance) {
+        const Vec3 start = launch(name, distance);
+        Vec3 position = add(mouth(distance), scale(start, t));
         position[2] -= gravity * t * t / 2;
         return {position, {start[0], start[1], start[2] - gravity * t}};
     }
 
-    double flightTime(Throw name) {
-        const auto [to, time, stop] = course(name);
-        if (stop == 0) return time;
-        double early = time / 2, late = time;
+    double flightTime(Throw name, double distance) {
+        const double time = course(name, distance).time;
+        if (name != Throw::Eyes && name != Throw::Short && name != Throw::Long) return time;
+        double early = time / 2, late = 2 * time;
         for (int i = 0; i < 50; i++) {
             const double middle = (early + late) / 2;
-            (norm(fly(name, middle).position) > stop ? early : late) = middle;
+            (over(name, fly(name, middle, distance).position) ? late : early) = middle;
         }
         return early;
     }
 
-    Ball ball(Throw name, double t) {
-        const double lasts = flightTime(name);
-        if (t <= lasts) return fly(name, t);
-        return {fly(name, lasts).position, {0, 0, 0}};
+    Ball ball(Throw name, double t, double distance) {
+        const double lasts = flightTime(name, distance);
+        if (t <= lasts) return fly(name, t, distance);
+        return {fly(name, lasts, distance).position, {0, 0, 0}};
     }
 
     Vec3 seemingAcceleration(const Vec3& point, const Vec3& velocity, const Vec3& real) {

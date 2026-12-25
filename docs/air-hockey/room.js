@@ -89,6 +89,7 @@ const Room = (() => {
     engine._create(...picture(1024, 1024, floorboards), ...picture(1024, 2048, playingField));
 
     let layout = { scale: 1, setup: "watch" };
+    let enlarged = 1; // how much larger the scene is than the room, for long throws
 
     function arrange(eyeHeight, size, centre, setup) {
       layout = { scale: size.scale, setup };
@@ -97,7 +98,10 @@ const Room = (() => {
     }
 
     /** The machine that throws the ball. */
-    const placeMachine = (mouth, direction, ballRadius) => engine._machine(...mouth, ...direction, ballRadius);
+    function placeMachine(mouth, direction, ballRadius) {
+      enlarged = mouth[1] / Flight.NEAR;
+      engine._machine(...mouth, ...direction, ballRadius);
+    }
 
     /** Curves as separate segments: x, y, z of the start and of the end. */
     function line(name, curves) {
@@ -143,7 +147,7 @@ const Room = (() => {
       const [middle, away] = {
         watch: [[0, 0.75 * scale, -0.35], 3.1 + 2.6 * scale],
         hit: [[0.05, 0.62 * scale, -0.3], 1.5 + 2.7 * scale],
-        ball: [[0, 2.8, -0.15], 10.5],
+        ball: [[0, 2.8 * enlarged, 0.75 * enlarged - 0.9], 10.5 * enlarged],
         catch: [[0.05, 0.6, -0.45], 4.9],
       }[setup];
       const narrow = Math.max(1, 1.25 * view.canvas.height / view.canvas.width);

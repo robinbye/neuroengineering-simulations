@@ -129,30 +129,31 @@ def test_player_scores_unless_misled_by_the_perceived_speed(scale):
 
 # --- The ball in the air ---
 
-THROWS = ["lob", "fast", "past", "eyes"]
+THROWS = [(name, distance) for name in ("lob", "fast", "past", "eyes", "short", "long") for distance in (6, 30)]
 
 
-def throw(name, steps=2001):
+def throw(name, distance, steps=2001):
     """Times, positions and velocities of the page's ball."""
-    end = float(run(f"F.duration('{name}')"))
-    states = run(f"Array.from({{length: {steps}}}, (_, i) => F.ball('{name}', {end} * i / {steps - 1}))"
+    end = float(run(f"F.duration('{name}', {distance})"))
+    states = run(f"Array.from({{length: {steps}}}, (_, i) => F.ball('{name}', {end} * i / {steps - 1}, {distance}))"
                  ".map(s => [...s.position, ...s.velocity])")
     return np.linspace(0, end, steps), states[:, :3], states[:, 3:]
 
 
-@pytest.mark.parametrize("name", THROWS)
-def test_ball_falls_freely_and_stays_in_the_room(name):
-    t, position, velocity = throw(name)
+@pytest.mark.parametrize("name, distance", THROWS)
+def test_ball_falls_freely_and_stays_above_the_floor(name, distance):
+    t, position, velocity = throw(name, distance)
     np.testing.assert_allclose(np.gradient(velocity, t, axis=0), np.tile([0, 0, -9.81], (len(t), 1)), atol=1e-6)
     np.testing.assert_allclose(np.gradient(position, t, axis=0)[1:-1], velocity[1:-1], atol=1e-6)
     assert (position[:, 2] > -1.6).all() and (np.linalg.norm(position, axis=1) >= 0.5 - 1e-6).all()
+    np.testing.assert_allclose(position[0], [0, distance, 0], atol=1e-9)
 
 
-@pytest.mark.parametrize("name", THROWS)
-def test_seeming_acceleration_is_the_covariant_acceleration(name):
+@pytest.mark.parametrize("name, distance", THROWS)
+def test_seeming_acceleration_is_the_covariant_acceleration(name, distance):
     # In the angles and the logarithm of the distance, from the Python model's own
     # geodesic equation: the ball's acceleration minus that of a geodesic.
-    _, position, velocity = throw(name, 9)
+    _, position, velocity = throw(name, distance, 9)
     for p, v in zip(position, velocity):
         page = run(f"F.seemingAcceleration({p.tolist()}, {v.tolist()}, [0, 0, -9.81])")
         geodesic = cartesian_rhs(0, np.concatenate([p, v]))[3:]
@@ -172,7 +173,21 @@ def test_gravity_cancels_for_a_ball_that_will_hit_the_eyes():
     # The page's throw at 45 degrees
     start = run("F.launch('eyes')")
     assert start[2] == pytest.approx(-start[1])
-    np.testing.assert_allclose(run("F.seemingAcceleration(F.MOUTH, F.launch('eyes'), [0, 0, -9.81])"), 0, atol=1e-9)
+    np.testing.assert_allclose(run("F.seemingAcceleration(F.mouth(), F.launch('eyes'), [0, 0, -9.81])"), 0, atol=1e-9)
+
+
+@pytest.mark.parametrize("distance", [6, 15, 30])
+def test_seeming_acceleration_tells_early_where_the_ball_will_land(distance):
+    # Sideways, in depth and upwards. At first, it is the share by which the throw is too
+    # long or too short, times gravity, whatever the distance.
+    for name, share in [("short", -0.3), ("eyes", 0), ("long", 0.3)]:
+        first = run(f"F.seemingAcceleration(F.mouth({distance}), F.launch('{name}', {distance}), [0, 0, -9.81])")
+        np.testing.assert_allclose(first, [0, 0, 9.81 * share], atol=1e-9)
+    # And from further away, all of the flight looks the same, only slower.
+    for part in (0.2, 0.5, 0.7):
+        near, far = (run(f"(() => {{ const {{position, velocity}} = F.fly('long', {part * np.sqrt(d / 6)}, {d});"
+                         " return F.seemingAcceleration(position, velocity, [0, 0, -9.81]); })()") for d in (6, distance))
+        np.testing.assert_allclose(near, far, atol=1e-9)
 
 
 # --- The arm that catches the ball ---
@@ -338,9 +353,9 @@ PRINT_CATCH = """
 using namespace motion;
 template<class P> void show(const P& p) { for (double v : p) std::printf("%.17g\\n", v); }
 int main() {
-    for (const auto name : {Throw::Lob, Throw::Fast, Throw::Eyes, Throw::Past})
-        for (double t = 0; t < 1.5; t += 0.21) {
-            const Ball now = ball(name, t);
+    for (const auto name : {Throw::Lob, Throw::Fast, Throw::Eyes, Throw::Past, Throw::Short, Throw::Long})
+        for (const double distance : {6., 30.}) for (double t = 0; t < 2.6; t += 0.21) {
+            const Ball now = ball(name, t, distance);
             show(now.position); show(now.velocity); show(seemingAcceleration(now.position, now.velocity, {0, 0, -gravity}));
         }
     const std::array<Attempt, 7> attempts{{
@@ -361,8 +376,8 @@ int main() {
 
 PAGE_CATCH = """(() => {
   const out = [];
-  for (const name of ["lob", "fast", "eyes", "past"]) for (let t = 0; t < 1.5; t += 0.21) {
-    const { position, velocity } = F.ball(name, t);
+  for (const name of ["lob", "fast", "eyes", "past", "short", "long"]) for (const distance of [6, 30]) for (let t = 0; t < 2.6; t += 0.21) {
+    const { position, velocity } = F.ball(name, t, distance);
     out.push(position, velocity, F.seemingAcceleration(position, velocity, [0, 0, -F.GRAVITY]));
   }
   const attempts = [

@@ -442,6 +442,25 @@ std::shared_ptr<Group> Room::walls(const std::shared_ptr<Texture>& boards) const
     return group;
 }
 
+/// A lawn for long throws, with a line across it every 5 m from the observer.
+std::shared_ptr<Group> Room::field() const {
+    auto group = Group::create();
+    solid(CircleGeometry::create(450, 96), matt(0x4c6b3c, 1), {0, 0, 0}, *group, false);
+    for (int i = 1; i <= 8; i++) {
+        solid(PlaneGeometry::create(6, 0.08f), matt(0xd5dccb, 1), {0, 5.f * static_cast<float>(i), 0.01f}, *group, false);
+    }
+    group->visible = false;
+    return group;
+}
+
+void Room::goOutside(float enlarged) {
+    enlarged_ = enlarged;
+    const bool out = enlarged > 1;
+    walls_->visible = lamp_->visible = !out;
+    outside_->visible = ballShade_->visible = out;
+    scene_->background = Color(out ? 0x3f5a78 : 0x20242b);
+}
+
 Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     : renderer_(renderer), field_(texture(std::move(field), 1)) {
     renderer.shadowMap().enabled = true;
@@ -471,6 +490,8 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     walls_ = walls(texture(std::move(floor), 5));
     place_->add(middle);
     place_->add(walls_);
+    outside_ = this->field();
+    scene_->add(outside_);
     for (const std::shared_ptr<Object3D>& light : std::initializer_list<std::shared_ptr<Object3D>>{lamp_, daylight, fill}) {
         light->layers.enable(observerLayer);
         place_->add(light);
@@ -483,6 +504,12 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
 
     ball_ = solid(SphereGeometry::create(1, 40, 28), matt(0xcfe23a, 0.85f), {}, *scene_);
     ball_->visible = false;
+    const auto shade = plain(0x0c140a);
+    shade->transparent = true;
+    shade->opacity = 0.6f;
+    ballShade_ = Mesh::create(CircleGeometry::create(1, 24), shade);
+    ballShade_->visible = false;
+    scene_->add(ballShade_);
 
     lines_[Thin] = std::make_unique<Ribbons>(36 * 60, 0xd6f1ff, 0.7f, 0.55f);
     lines_[Thick] = std::make_unique<Ribbons>(4 * 60, 0xffffff, 1.4f, 0.95f);
@@ -524,15 +551,17 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
         scene_->add(group);
     }
 
-    cameras_[Outside] = PerspectiveCamera::create(32, 1, 0.1f, 60);
+    cameras_[Outside] = PerspectiveCamera::create(32, 1, 0.1f, 600);
     cameras_[Outside]->layers.enable(observerLayer);
-    cameras_[Eye] = PerspectiveCamera::create(58, 1, 0.03f, 30);
+    cameras_[Eye] = PerspectiveCamera::create(58, 1, 0.03f, 600);
     for (const auto& camera : cameras_) camera->up.set(0, 0, 1);
 }
 
 void Room::arrange(float eyeHeight, const TableSize& size, const Vector3& centre, Scenery scenery, const ArmSize& arm) {
     place_->position.copy(centre);
     walls_->position.z = -size.height;
+    outside_->position.z = -size.height - eyeHeight;
+    if (scenery != Throwing) goOutside(1);
     if (!person_ || scale_ != size.scale || scenery_ != scenery) {
         discard(furniture_);
         discard(machine_);
@@ -567,7 +596,9 @@ void Room::arrange(float eyeHeight, const TableSize& size, const Vector3& centre
 /// A tube on three legs. The ball leaves it at the open end.
 void Room::placeMachine(const Vector3& mouth, const Vector3& direction, float ballRadius) {
     discard(machine_);
+    ballRadius_ = ballRadius;
     ball_->scale.set(ballRadius, ballRadius, ballRadius);
+    goOutside(mouth.y > 7 ? mouth.y / 6 : 1);
     machine_ = Group::create();
     const auto dark = matt(0x23262c, 0.45f);
     const auto metal = matt(0xc9ced6, 0.3f, 1);
@@ -592,6 +623,7 @@ void Room::placeMachine(const Vector3& mouth, const Vector3& direction, float ba
 void Room::movePuck(const Vector3& at) {
     puck_->position.copy(at);
     ball_->position.copy(at);
+    ballShade_->position.set(at.x, at.y, outside_->position.z + 0.02f);
     renderer_.shadowMap().needsUpdate = true;
 }
 
@@ -599,7 +631,9 @@ void Room::setBeads(Beads beads, const float* values, int count) {
     count = std::min(count, 120);
     Matrix4 matrix;
     for (int i = 0; i < count; i++, values += 3) {
-        beads_[beads]->setMatrixAt(i, matrix.makeTranslation(values[0], values[1], values[2]));
+        const Vector3 at(values[0], values[1], values[2]);
+        const float larger = std::min(enlarged_, 1 + at.length());// not in the way close to the eyes
+        beads_[beads]->setMatrixAt(i, matrix.makeScale(larger, larger, larger).setPosition(at));
     }
     beads_[beads]->setCount(count);
     beads_[beads]->visible = count > 0;
@@ -649,8 +683,9 @@ void Room::setArrow(Arrow which, const std::optional<Vector3>& arrow) {
     const float length = arrow->length();
     group->position.copy(puck_->position);
     group->quaternion.setFromUnitVectors(Vector3(0, 1, 0), arrow->clone().normalize());
-    shaft->scale.y = std::max(0.001f, length - 0.07f);
-    head->position.y = length;
+    group->scale.set(enlarged_, enlarged_, enlarged_);
+    shaft->scale.y = std::max(0.001f, length / enlarged_ - 0.07f);
+    head->position.y = length / enlarged_;
 }
 
 void Room::aim(View view, const Vector3& from, const Vector3& to) {
@@ -664,6 +699,14 @@ void Room::draw(View view, int width, int height, float thickness, int left) {
     for (const auto& line : lines_) line->fit(static_cast<float>(width), static_cast<float>(height), thickness);
     cameras_[view]->aspect = static_cast<float>(width) / static_cast<float>(height);
     cameras_[view]->updateProjectionMatrix();
+    // From far away, the ball would be too small to see. The observer sees it as it is.
+    float radius = ballRadius_;
+    if (view == Outside && enlarged_ > 1) {
+        const float pixel = 2 * std::tan(math::degToRad(cameras_[view]->fov / 2)) * cameras_[view]->position.distanceTo(ball_->position) / static_cast<float>(height);
+        radius = std::max(radius, 3.5f * thickness * pixel);
+    }
+    ball_->scale.set(radius, radius, radius);
+    ballShade_->scale.set(radius, radius, 1);
     renderer_.render(*scene_, *cameras_[view]);
 }
 

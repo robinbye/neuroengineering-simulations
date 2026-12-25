@@ -13,7 +13,7 @@
   const TILTED_TIME = 1.7; // 8.5 s from 5 m, as in the paper
 
   const state = {
-    setup: "watch", held: null, path: "bank", ball: { throw: "lob", radius: 0.0335 }, time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    setup: "watch", held: null, path: "bank", ball: { throw: "lob", radius: 0.0335, distance: Flight.NEAR }, time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     rate: 1 / 3, eyeHeight: 0.8, size: G.table(2), zoom: 1, seed: 1, attempt: false,
     figureView: [-55, 22], roomView: [-32, 24], perceivedView: [-60, 28],
   };
@@ -44,8 +44,9 @@
 
   /** Points on 36 geodesics, and dots at equal steps in time. */
   function fanCurves(plane, point, duration) {
+    const step = dotStep();
     const times = Array.from({ length: STEPS + 1 }, (_, i) => duration * i / STEPS);
-    const marks = Array.from({ length: Math.floor(duration / DOT_STEP) + 1 }, (_, i) => i * DOT_STEP);
+    const marks = Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step);
     const velocities = G.fan(plane, point);
     return {
       curves: velocities.map((v) => G.geodesic(point, v, times)),
@@ -55,7 +56,7 @@
 
   /** The box of Figure 6 or 7, in m, large enough for the whole table. */
   function boxOf(id) {
-    const half = throwing() ? 7 : Math.ceil(4 * state.size.halfLength + 0.8) / 2;
+    const half = throwing() ? Math.ceil(7 * enlarged()) : Math.ceil(4 * state.size.halfLength + 0.8) / 2;
     const shift = id === "tilted" ? 0.4 * half : 0;
     return [[-half, half], [shift - half, shift + half], [-shift - half, half - shift]];
   }
@@ -65,12 +66,15 @@
   let game = null; // the serves, in the setup with the arm
   let catching = null; // the throw and the attempt to catch it, in the setup with the player
   const throwing = () => state.setup === "ball" || state.setup === "catch"; // a ball in the air
-  const ballAt = (t) => (catching ? catching.ball(t) : Flight.ball(state.ball.throw, t));
+  const ballAt = (t) => (catching ? catching.ball(t) : Flight.ball(state.ball.throw, t, state.ball.distance));
+  const enlarged = () => (state.setup === "ball" ? state.ball.distance / Flight.NEAR : 1); // for long throws
+  const dotStep = () => DOT_STEP * enlarged();
   // The floor between the observer and the machine, in the form of a table
   const FLOOR = { scale: 2, halfWidth: 1.5, halfLength: 3, height: 0.8 };
-  const flat = () => (throwing() ? FLOOR : state.size);
-  const period = () => (catching ? catching.duration + 0.2 : throwing() ? Flight.period(state.ball.throw) : game ? game.duration : G.period(state.path, state.size));
-  const centreNow = () => (throwing() ? [0, 3.4, -Flight.EYE_HEIGHT] : game ? Arm.tableCentre(state.size) : G.tableCentre(state.eyeHeight, state.size));
+  const LAWN = (distance) => ({ scale: 2, halfWidth: 3.5, halfLength: distance / 2, height: 0.8 });
+  const flat = () => (enlarged() > 1 ? LAWN(state.ball.distance) : throwing() ? FLOOR : state.size);
+  const period = () => (catching ? catching.duration + 0.2 : throwing() ? Flight.period(state.ball.throw, state.ball.distance) : game ? game.duration : G.period(state.path, state.size));
+  const centreNow = () => (throwing() ? [0, 0.4 + flat().halfLength, -Flight.EYE_HEIGHT] : game ? Arm.tableCentre(state.size) : G.tableCentre(state.eyeHeight, state.size));
 
   /** The puck on the table at time t. */
   function puckAt(t) {
@@ -89,7 +93,7 @@
 
   /** Beginning and end of the path shown: one serve, one throw or one round of the table. */
   function span() {
-    if (throwing()) return [0, catching ? catching.end : Flight.duration(state.ball.throw)];
+    if (throwing()) return [0, catching ? catching.end : Flight.duration(state.ball.throw, state.ball.distance)];
     if (!game) return [0, period()];
     const round = game.roundAt(state.time);
     return [round.from, round.from + round.duration - 0.002];
@@ -245,7 +249,7 @@
 
   /** Strength of the ball's real and seeming acceleration over its flight. */
   function accelerations(from, to) {
-    const moments = Array.from({ length: 321 }, (_, i) => Flight.ball(state.ball.throw, from + (to - from) * i / 320 - 1e-9));
+    const moments = Array.from({ length: 321 }, (_, i) => Flight.ball(state.ball.throw, from + (to - from) * i / 320 - 1e-9, state.ball.distance));
     const curve = (name, colour, strength) => ({ name, colour, values: moments.map(({ position, velocity }) => strength(position, velocity)) });
     return [
       curve("Gravity", "#1f6fc4", () => Flight.GRAVITY),
@@ -381,9 +385,10 @@
     const curves = $("curves").value;
     const seeming = seemingNow(now);
     // With the puck, the arrow's length is the perceived size of the seeming acceleration,
-    // scaled to fit. The ball's arrows are 6 cm for each m/s^2, but at most 1.5 m.
+    // scaled to fit. The ball's arrows are 6 cm for each m/s^2, but at most 1.5 m, and
+    // larger for long throws.
     const moving = G.norm(now.velocity) > 0;
-    const arrow = (a) => G.scale(a, throwing() ? Math.min(0.06, 1.5 / G.norm(a)) : 0.13 / now.r);
+    const arrow = (a) => G.scale(a, throwing() ? enlarged() * Math.min(0.06, 1.5 / G.norm(a)) : 0.13 / now.r);
     const arrows = !game && !catching && $("pull").checked && moving;
     room.update({
       point: now.point, curves: curves === "none" ? [] : now[curves].curves,
@@ -460,14 +465,16 @@
   function arrangeRoom() {
     const above = throwing() ? [0, 2.6, -state.eyeHeight] : centreNow(); // the middle of the room, at table height
     room.arrange(state.eyeHeight, flat(), above, state.setup);
-    if (throwing()) room.placeMachine(Flight.MOUTH, Flight.launch(catching ? catching.name : state.ball.throw), state.ball.radius);
+    if (!throwing()) return;
+    const [name, distance] = catching ? [catching.name] : [state.ball.throw, state.ball.distance];
+    room.placeMachine(Flight.mouth(distance), Flight.launch(name, distance), state.ball.radius);
   }
 
   function arrange() {
     state.size = G.table(Number($("size").value));
     $("square").textContent = Math.round(15 * state.size.scale);
     game = state.setup === "hit" ? Arm.game(state.size, $("expects").value) : null;
-    state.ball = { throw: $("throw").value, radius: Number($("ball").value) };
+    state.ball = { throw: $("throw").value, radius: Number($("ball").value), distance: Number($("distance").value) };
     const attempt = state.setup === "catch" && JSON.stringify([$("catch-throw").value, $("foresees").value, $("corrects").checked, $("sight").value, state.ball.radius, state.seed]);
     const [error, depth] = $("sight").value.split(" ").map(Number);
     if (attempt !== state.attempt) {
@@ -481,6 +488,9 @@
     state.held = null;
     state.eyeHeight = throwing() ? Flight.EYE_HEIGHT - FLOOR.height : game ? Arm.EYE_HEIGHT : Number($("height").value);
     $("height-value").textContent = `${Math.round(100 * $("height").value)} cm`;
+    $("dot-step").textContent = dotStep();
+    $("floor-width").textContent = 2 * flat().halfWidth;
+    $("floor-square").textContent = enlarged() > 1 ? "1 m" : "43 cm";
     if (room) arrangeRoom();
     refresh();
   }
@@ -498,12 +508,8 @@
     state.held = null;
     refresh();
   });
-  $("throw").addEventListener("change", () => {
-    state.time = 0;
-    arrange();
-  });
   $("ball").addEventListener("change", arrange);
-  for (const id of ["catch-throw", "foresees", "corrects", "sight"]) {
+  for (const id of ["throw", "distance", "catch-throw", "foresees", "corrects", "sight"]) {
     $(id).addEventListener("change", () => {
       state.time = 0;
       arrange();
@@ -643,7 +649,6 @@
     resize.observe(element);
   }
 
-  $("dot-step").textContent = DOT_STEP;
   // A browser may restore earlier choices when the page is reloaded.
   state.path = $("path").value;
   state.rate = Number($("rate").value);
