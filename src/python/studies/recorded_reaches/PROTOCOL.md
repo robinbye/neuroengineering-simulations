@@ -1,0 +1,91 @@
+# Rules of the comparison, fixed in advance
+
+Written and committed before any model was compared with the recordings. What
+had been seen by then: the published figures of data set B, a plot of some raw
+hand paths of one participant of data set A, and the start and end points in
+data set B (needed to find its coordinate system).
+
+**Question.** Does a geodesic of the kinetic-energy metric describe the path of
+a single point-to-point reach better than simple alternatives?
+
+## Data
+
+* **A. Free reaches.** BNCI 2025-001 (Srisrisawang and Müller-Putz, CC BY 4.0):
+  20 people, about 960 cued reaches each, out from a centre and back again, in 4
+  directions, at 2 distances and 2 speeds. A camera above the hand followed a
+  marker on the index finger, in pixels, at 30 Hz. The position of the shoulder,
+  the length of the arm and the scale of the camera are **not** given.
+* **B. Moving a virtual object.** Farshchiansadegh et al. 2016 (CC BY 4.0):
+  24 people, 480 reaches each between 3 targets, holding a robot handle. The
+  robot made the handle feel like the end of a two-link pendulum (groups 1
+  and 2) or like a 15 kg point mass (group 3). Groups 1 and 3 saw the pendulum,
+  group 2 only a dot. The inertia of the object is known **exactly**, which is
+  never so for an arm.
+
+## Models of the path
+
+Every model passes through the measured start and end of the same movement, so
+none has a parameter that is set per movement.
+
+1. **Geodesic** of the kinetic-energy metric (exact, not the 50 ms steps of the
+   Simulink model).
+2. **Joint line**: straight line in joint-angle space.
+3. **Hand line**: straight line of the hand. The minimum-jerk model predicts the
+   same path, so they are one model as far as the path is concerned.
+
+## Score
+
+Each path is resampled to 101 points at equal distances along its length. The
+error is the root-mean-square distance between matching points, divided by the
+distance from start to end, in per cent. The errors of one person are averaged
+within each condition and then over conditions, so each person counts once.
+Models are compared by the paired difference between people: mean, 95 % bootstrap
+interval (10 000 resamples of people) and Wilcoxon signed-rank test. A model is
+called better only if the interval excludes zero.
+
+**Gain.** The sideways deviation from the hand line is regressed on the
+deviation that the geodesic predicts, through zero. 1 means that people follow
+the geodesic, 0 that they follow the hand line.
+
+## Which movements count
+
+A movement starts and ends where the hand's speed passes 10 % of its peak
+(the rule of the 2016 paper), after a 6 Hz low-pass filter. All movements are
+used except those with missing tracking, a duration under 0.2 s or over 4 s, a
+path more than 1.5 times the distance between its ends, and in A those more
+than 45 degrees off the cued direction or shorter than 40 pixels. The number
+left out is reported.
+
+## Body measurements
+
+* **A.** Unknown shoulder and scale: for each person, the shoulder position and
+  the size of the arm are chosen to give the smallest error on the average paths
+  of the odd-numbered movements, and the score is taken on the even-numbered
+  ones. **The geodesic and the joint line each get their own best choice**, from
+  the same plausible range, so they are equally flexible. The hand line has
+  nothing to choose. This favours the two arm models over the hand line.
+  Masses and inertias are those of the 2015 paper (Biess et al.). They are then
+  varied: forearm mass and inertia by a factor 0.5 to 2, and people's results
+  recomputed. The gain is also reported over the whole range without any choice.
+* **B.** The object has no unknowns. The score is taken in blocks 6 to 10, after
+  practice, and shown for all 10 blocks. As a check of sensitivity, the inertia
+  of a human arm is added to that of the object.
+
+## Tests that need no body measurements
+
+A geodesic is the same path in both directions and at every speed, whatever the
+inertia. So for data set A, the average path out is compared with the path
+back, and slow with fast, against the difference between two random halves of
+the same movements.
+
+## Can the test tell the models apart?
+
+Simulated people who follow each model exactly, with the real start and end
+points and sideways noise of the size found in the recordings, go through the
+same analysis. If it does not give back the model that made the data, the result
+for that data set is reported as undecided.
+
+## Timing
+
+Secondary. The progress along the path over time is compared with a minimum-jerk
+profile and with the constant kinetic energy of an unforced geodesic.
