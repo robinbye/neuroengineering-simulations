@@ -218,7 +218,10 @@ const Figures = (() => {
 
   /** The table or, with a ball, the floor, and what moves above it. */
   function drawPerceived(view, { size, centre, point, trail, marks, ball, hand, azimuth, elevation, ratio }) {
-    const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, ball ? 0.6 : 0.2]], azimuth, elevation, 48 * ratio);
+    // Long throws begin further away, and one that goes over the head is steeply above in the end.
+    const farthest = ball ? Math.max(2, Math.ceil(2 * Math.log(Geometry.norm(trail[0]))) / 2) : size.scale > 1 ? 2 : 1;
+    const highest = !ball ? 0.2 : trail.some((p) => Geometry.gaze(p).phi > 0.9) ? 1.5 : 0.6;
+    const box = projector(view, [[-1.5, 1.5], [-1, farthest], [-1.4, highest]], azimuth, elevation, 48 * ratio);
     const { halfWidth: hw, halfLength: hl, puckRadius } = size;
     const on = (x, y) => box.to(perceived(Geometry.add(centre, [x, y, 0])));
     const inside = (p) => !ball || perceived(p).every((v, i) => v >= box.limits[i][0] - 0.05 && v <= box.limits[i][1] + 0.3); // a missed ball leaves the box
@@ -231,7 +234,7 @@ const Figures = (() => {
       still.fillStyle = "rgb(31 95 191 / .1)";
       still.fill();
       for (let i = 1; i < 7; i++) stroke(still, line(-hw + square * i, -hl, -hw + square * i, hl), "rgb(31 95 191 / .5)", ratio);
-      for (let i = 1; i < 14; i++) stroke(still, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 && !ball ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 && !ball ? 1.8 : 1) * ratio);
+      for (let i = 1; i < Math.round(2 * hl / square); i++) stroke(still, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 && !ball ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 && !ball ? 1.8 : 1) * ratio);
       stroke(still, trail.filter(inside).map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
     });
     dotAll(view, marks.filter(inside).map((p) => box.to(perceived(p))), 2.6 * ratio, "#a3122a");
@@ -313,7 +316,7 @@ const Figures = (() => {
         still.fillText(String(v), left - 8 * ratio, y(v));
       }
       still.textAlign = "center";
-      for (let t = 0; t <= period + 1e-9; t += period > 0.7 ? 0.2 : 0.1) still.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
+      for (let t = 0; t <= period + 1e-9; t += period > 1.5 ? 0.5 : period > 0.7 ? 0.2 : 0.1) still.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
       still.fillText("time (s, real time)", (left + width - right) / 2, height - 10 * ratio);
       still.textAlign = "left";
       still.font = `600 ${14 * ratio}px ${FONT}`;

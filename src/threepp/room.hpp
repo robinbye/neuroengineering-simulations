@@ -60,7 +60,8 @@ public:
     Room(threepp::GLRenderer& renderer, Picture floor, Picture field);
 
     void arrange(float eyeHeight, const TableSize& size, const threepp::Vector3& centre, Scenery scenery, const ArmSize& arm);
-    /// The machine that throws the ball, which leaves it at `mouth`.
+    /// The machine that throws the ball, which leaves it at `mouth`. If that is far away,
+    /// the scene is a field instead of a room, and small things in it are drawn larger.
     void placeMachine(const threepp::Vector3& mouth, const threepp::Vector3& direction, float ballRadius);
 
     /// Moves the puck, or the ball.
@@ -99,13 +100,15 @@ private:
     std::shared_ptr<threepp::Group> table(const TableSize& size, bool withMallets);
     std::shared_ptr<threepp::Group> observer(float floor, Scenery scenery) const;
     std::shared_ptr<threepp::Group> walls(const std::shared_ptr<threepp::Texture>& boards) const;
+    std::shared_ptr<threepp::Group> field() const;
+    void goOutside(float enlarged);
 
     threepp::GLRenderer& renderer_;
     std::shared_ptr<threepp::Texture> field_;
     std::shared_ptr<threepp::Scene> scene_ = threepp::Scene::create();
     std::shared_ptr<threepp::Group> place_ = threepp::Group::create();// moves with the table when the eyes do
-    std::shared_ptr<threepp::Group> walls_, furniture_, rim_, person_, machine_;
-    std::shared_ptr<threepp::Mesh> puck_, ball_, spot_;
+    std::shared_ptr<threepp::Group> walls_, outside_, furniture_, rim_, person_, machine_;
+    std::shared_ptr<threepp::Mesh> puck_, ball_, spot_, ballShade_;
     std::shared_ptr<threepp::SpotLight> lamp_;
     std::array<Pointer, ArrowCount> arrows_;
     std::shared_ptr<PlayingArm> arm_;
@@ -115,6 +118,8 @@ private:
     std::shared_ptr<threepp::InstancedMesh> fanDots_;
     std::array<std::shared_ptr<threepp::PerspectiveCamera>, 2> cameras_;
     float scale_ = 0;
+    float enlarged_ = 1;// how much larger the scene is than the room
+    float ballRadius_ = 1;
     Scenery scenery_ = Watching;
 };
 

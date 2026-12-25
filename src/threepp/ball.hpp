@@ -18,9 +18,9 @@ namespace motion {
 
     constexpr double gravity = 9.81;
     constexpr double ballEyeHeight = 1.6;// above the floor
-    constexpr Vec3 mouth{0, 6, 0};       // where the ball leaves the machine
+    constexpr double nearby = 6;         // from the machine to the eyes
 
-    /// Lob, Fast, Eyes and Past are for watching. High, Chest, Eyes, Wide and Low can be caught.
+    /// Lob, Fast, Eyes, Past, Short and Long are for watching. High, Chest, Eyes, Wide and Low can be caught.
     enum class Throw { Lob,
                        Fast,
                        Eyes,
@@ -28,16 +28,19 @@ namespace motion {
                        High,
                        Chest,
                        Wide,
-                       Low };
+                       Low,
+                       Short,
+                       Long };
 
     struct Ball {
         Vec3 position, velocity;
     };
 
-    Vec3 launch(Throw name);
-    Ball fly(Throw name, double t);  // whatever is in the way
-    double flightTime(Throw name);
-    Ball ball(Throw name, double t);// stays where it is after its flight
+    Vec3 mouth(double distance = nearby);// where the ball leaves the machine
+    Vec3 launch(Throw name, double distance = nearby);
+    Ball fly(Throw name, double t, double distance = nearby);// whatever is in the way
+    double flightTime(Throw name, double distance = nearby);
+    Ball ball(Throw name, double t, double distance = nearby);// stays where it is after its flight
     Vec3 seemingAcceleration(const Vec3& point, const Vec3& velocity, const Vec3& real);
 
     // --- The arm with four joint angles ---

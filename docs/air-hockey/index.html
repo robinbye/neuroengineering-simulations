@@ -72,11 +72,12 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <main>
 <div class="setups" role="group" aria-label="Setup"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button><button type="button" id="setup-ball" aria-pressed="false">Watch a thrown ball</button><button type="button" id="setup-catch" aria-pressed="false">Catch the ball</button></div>
 <p data-setup="hit">The player watches the puck, predicts where it will be, and moves the hand there to shoot it into the goal. The arm is the two-joint arm of the 2015 paper, and its hand follows a geodesic: the path it would take by free motion.</p>
-<p data-setup="ball">A machine throws a ball at the observer. Unlike the puck, the ball really accelerates, because gravity pulls it down. Its motion seems to add another acceleration, which is weak far away and strong close to the eyes. Right after a throw at 45° that would hit the eyes, the two cancel exactly. For a moment, the ball seems to move straight and steadily, as if there were no gravity.</p>
+<p data-setup="ball">A machine throws a ball at the observer. Unlike the puck, the ball really accelerates, because gravity pulls it down. Its motion seems to add another acceleration, which is weak far away and strong close to the eyes. Right after a throw at 45° that would hit the eyes, the two cancel exactly. For a moment, the ball seems to move straight and steadily, as if there were no gravity. If the ball will land too short, it seems to accelerate downwards at once, and if it will fly too far, upwards.</p>
 <p data-setup="catch">The player sees the ball, predicts its flight, and moves the hand to where the arm can catch it with the least effort. The arm has three joint angles at the shoulder and one at the elbow, and its hand moves along geodesics. Every 0.1 s, the player looks again and starts a corrected movement, as in the 2015 paper.</p>
 <div class="options">
 <label data-setup="catch">Throw <select id="catch-throw"><option value="high">High, over the shoulder</option><option value="chest">Fast, at the chest</option><option value="eyes">At the eyes</option><option value="wide">To the right</option><option value="low">Low, to the left</option></select></label>
-<label data-setup="ball">Throw <select id="throw"><option value="lob">High, to the hand</option><option value="fast">Fast, to the hand</option><option value="eyes">At 45°, towards the eyes</option><option value="past">Past the head</option></select></label>
+<label data-setup="ball">Throw <select id="throw"><option value="lob">High, to the hand</option><option value="fast">Fast, to the hand</option><option value="eyes">At 45°, towards the eyes</option><option value="short">At 45°, lands too short</option><option value="long">At 45°, flies too far</option><option value="past">Past the head</option></select></label>
+<label data-setup="ball">Thrown from <select id="distance"><option value="6">6 m away</option><option value="15">15 m away</option><option value="30">30 m away</option></select></label>
 <label data-setup="ball catch">Ball <select id="ball"><option value="0.0335">Tennis ball, 6.7 cm</option><option value="0.11">Football, 22 cm</option></select></label>
 <label data-setup="watch hit">Table <select id="size"><option value="1">Small, 2.1 m long</option><option value="2" selected>Double, 4.2 m long</option><option value="3">Triple, 6.3 m long</option></select></label>
 <label data-setup="watch">Puck <select id="path"><option value="bank">Bank shots</option><option value="towards">Towards and away</option><option value="across">From side to side</option></select></label>
@@ -119,7 +120,7 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <figure><h2>Figure 7, with the <span data-setup="watch hit">puck</span><span data-setup="ball catch">ball</span> as the starting point</h2><canvas id="tilted" class="turn" role="img" aria-label="Figure 7 of the paper, recomputed for the puck's position: curves that leave the sphere"></canvas>
 <figcaption><label>Curves start in <select id="plane"><option value="vertical">the vertical plane, as published</option><option value="table">the plane of the table</option></select></label><br>The closer the line of sight comes to lying in that plane, the more the curves spiral away from the sphere.</figcaption></figure>
 </div>
-<p style="margin-top:12px">In both figures the large dot is the observer and the arrow points along the line of sight. The small dots are <span id="dot-step"></span> s apart, and the <span data-setup="watch hit">table</span><span data-setup="ball catch">floor, 3 m wide between the observer and the machine,</span> is drawn in blue. Turning one figure turns the other.</p>
+<p style="margin-top:12px">In both figures the large dot is the observer and the arrow points along the line of sight. The small dots are <span id="dot-step"></span> s apart, and the <span data-setup="watch hit">table</span><span data-setup="ball catch">floor, <span id="floor-width"></span> m wide between the observer and the machine,</span> is drawn in blue. Turning one figure turns the other.</p>
 
 <div class="pair" data-setup="watch hit ball">
 <div>
@@ -143,8 +144,8 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <figure><h2>The <span data-setup="watch hit">table</span><span data-setup="ball catch">throw</span> in perceived space</h2><canvas id="perceived" class="turn" role="img" aria-label="The table or floor, and the puck or ball, drawn with direction and the logarithm of distance as axes"></canvas></figure>
 <div data-setup="ball">
 <h2>A parabola in perceived space</h2>
-<p>This is the same throw, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. The blue grid is the floor, with squares of 43 cm. The grey line goes straight down from the ball to the floor.</p>
-<p>The small red dots are 0.1 s apart. They are close together while the ball is far away and spread out as it arrives, so most of what we see happens in the last moments.</p>
+<p>This is the same throw, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. The blue grid is the floor, with squares of <span id="floor-square"></span>. The grey line goes straight down from the ball to the floor.</p>
+<p>The small red dots are 0.1 s apart. They are close together while the ball is far away and spread out as it arrives, so most of what we see happens in the last moments. This is even clearer in a throw from 30 m.</p>
 <p>In the height direction and in depth, distances in this picture are true perceived lengths. Sideways, they are too long by a factor of 1/cos <i>φ</i>.</p>
 </div>
 <div data-setup="catch">
@@ -168,8 +169,10 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <li><strong>From the paper:</strong> perceived length is real length divided by distance (Equation 7), the curves that look straight and steady (Equation 17), and the seeming acceleration of something that moves steadily (Equation 20). As in the paper, all curves start at 1 m/s.</li>
 <li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck. This assumes that the gaze stays on the puck or the ball, that perception has no delay, and that the observer’s head is still.</li>
 <li><strong>The game:</strong> the observer stands at the end of the table. In the first setup, the middle of the small table is 1.5 m from the eyes. The larger tables are bigger than real ones, and their pucks grow with them, so that the distance changes more and the effect is easier to see. The puck is a point at the table’s height in the calculations. It glides at 2 m/s without friction, or at 3 m/s after a hit, and bounces without losing speed. The seeming acceleration leaves out the bounces.</li>
-<li><strong>The ball:</strong> it is thrown from 6 m away, 1.6 m above the floor, which is also the height of the eyes. It flies without air resistance or spin. When it is only watched, it stops where the hand could catch it. The papers do not treat gravity acting on something we watch. Here the seeming acceleration is the covariant acceleration in perceived space: the real one plus the one in Equation 20 for steady motion.</li>
+<li><strong>The ball:</strong> it is thrown from 6 m away unless you choose otherwise, 1.6 m above the floor, which is also the height of the eyes. It flies without air resistance or spin. Real air would slow a tennis ball noticeably over 15 or 30 m. When it is only watched, it stops where the hand could catch it. The papers do not treat gravity acting on something we watch. Here the seeming acceleration is the covariant acceleration in perceived space: the real one plus the one in Equation 20 for steady motion.</li>
 <li><strong>When gravity cancels:</strong> this follows from that sum. When a ball at eye level is on its way to hit the eyes, its seeming acceleration has no part up, down or sideways, only along the line of sight. At 45°, that part is zero as well. It is our own calculation, not a result from the papers.</li>
+<li><strong>Too short or too far:</strong> these two throws are back at eye level after 30 % less or more than the distance. From the same sum, a ball thrown at 45° then seems to accelerate up or down at first, with 30 % of gravity. This share does not depend on the distance: from 30 m, the accelerations are the same as from 6 m, but spread over a flight that lasts more than twice as long. Fielders are thought to use a related cue: Chapman (1968) showed that the tangent of the ball’s elevation rises steadily when the ball is coming straight to them (see <a href="https://doi.org/10.1016/j.visres.2008.03.016">McLeod et al. 2008</a>). The two are not the same. Later in the flight, even a ball that comes to the eyes seems to accelerate downwards a little.</li>
+<li><strong>Long throws in the scene:</strong> from 15 and 30 m, the ball, the dots and the arrows are drawn larger than they are in the left picture, because you could not see them otherwise. Through the observer’s eyes, the ball has its real size, which is only a speck at first. The white lines on the grass are 5 m apart, counted from the observer.</li>
 <li><strong>The arm:</strong> its lengths, masses and starting posture are those of the 2015 paper, and the shoulder is placed relative to the eyes as in the 2021 paper. The arm moves in one horizontal plane, 9 cm above the table, so the player sits low. The hand’s path is an exact geodesic of the arm’s kinetic energy.</li>
 <li><strong>The hit:</strong> the papers plan movements as chains of short submovements with as little acceleration as possible. Here there is just one, which starts 0.5 s before the expected hit and has the speed that the shot needs. The player has no reaction time and knows the arm perfectly. The mallet is smooth and much heavier than the puck.</li>
 <li><strong>“As it looks right now”</strong> is a thought experiment, not a claim of the papers, both for the puck and for the ball: the player takes the perceived speed at face value and expects it to stay the same. The puck or ball then seems slower than it is, and the hand comes too late. The 2018 paper argues that knowledge and experience correct what we see.</li>
@@ -195,14 +198,14 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <p>The 3D scene is drawn with <a href="https://github.com/markaren/threepp">threepp</a> by Lars Ivar Hatledal (<a href="vendor/threepp-LICENSE.txt">MIT licence</a>).</p>
 </div>
 </footer>
-<script src="vendor/threepp-room.js?v=02cc5e4a"></script>
+<script src="vendor/threepp-room.js?v=af627c40"></script>
 <script src="geometry.js?v=2ba305ed"></script>
 <script src="arm.js?v=ccba0b62"></script>
-<script src="flight.js?v=07e3fcfa"></script>
+<script src="flight.js?v=f7f6b2f9"></script>
 <script src="arm3d.js?v=c2284caa"></script>
 <script src="catch.js?v=cd6bd4bb"></script>
-<script src="room.js?v=b561884a"></script>
-<script src="figures.js?v=5fb43814"></script>
-<script src="page.js?v=1916b8f1"></script>
+<script src="room.js?v=884315ed"></script>
+<script src="figures.js?v=9b8d7f9f"></script>
+<script src="page.js?v=5df56f70"></script>
 </body>
 </html>
