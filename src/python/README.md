@@ -39,6 +39,11 @@ figures next to the published ones. To make those again, run
 `python figures/compare.py`, which downloads the published figures (CC BY 4.0,
 see [`Publications`](../../Publications/README.md)). The 2015 figure has no such image, because that paper is not open access.
 
+## Compare with recorded movements
+
+[`studies/recorded_reaches`](studies/recorded_reaches/README.md) tests whether recorded hand
+paths of 44 people follow geodesics.
+
 ## Run the tests
 
 ```
