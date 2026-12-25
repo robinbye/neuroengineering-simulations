@@ -292,8 +292,17 @@
 
   // --- When to draw ---
 
+  // Drawing at every chance would keep the graphics chip busy all the time and slow
+  // down the rest of the computer. So there are at most 30 drawings a second, and
+  // fewer when one takes long, which leaves a pause after each.
+  const SHORTEST = 1000 / 30; // ms between drawings
+  const LONGEST = 1000 / 15;
+
   let stale = true;
   let last = null;
+  let drawn = -Infinity; // when the last drawing began
+  let cost = 0; // ms from one drawing until the browser is ready again, smoothed
+  let justDrew = false;
 
   function draw() {
     const now = scene();
@@ -312,8 +321,13 @@
       stale = true;
     }
     last = stamp;
-    if (stale) {
+    if (justDrew) cost += 0.2 * (Math.min(200, stamp - drawn) - cost);
+    justDrew = false;
+    const wait = Math.min(LONGEST, Math.max(SHORTEST, 1.5 * cost));
+    if (stale && stamp - drawn > wait - 4) { // the screen's own rhythm is not exact
       stale = false;
+      justDrew = true;
+      drawn = stamp;
       draw();
     }
     requestAnimationFrame(frame);

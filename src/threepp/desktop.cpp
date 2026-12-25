@@ -14,6 +14,9 @@
 #include <cstdio>
 #include <iostream>
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -78,15 +81,40 @@ namespace {
             listen();
         }
 
+        /// Draws one frame after another until the window closes. Drawing at every
+        /// chance would keep the graphics chip busy all the time and slow down the
+        /// rest of the computer. So there are at most 30 frames a second, fewer when
+        /// one takes long, and hardly any when nothing moves.
+        void run() {
+            using std::chrono::duration;
+            using std::chrono::steady_clock;
+            double cost = 0;// of a frame, in s, smoothed
+            while (true) {
+                const auto start = steady_clock::now();
+                stale_ = false;
+                if (!canvas_.animateOnce([this] { frame(); })) return;
+                cost += 0.2 * (duration<double>(steady_clock::now() - start).count() - cost);
+                auto* window = static_cast<GLFWwindow*>(canvas_.windowPtr());
+                while (!glfwWindowShouldClose(window)) {
+                    const bool minimised = glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0;
+                    // Once a second is enough to repair a window that was covered.
+                    const double wait = (playing_ || stale_) && !minimised ? std::clamp(1.5 * cost, 1 / 30., 1 / 15.) : 1.;
+                    const double left = wait - duration<double>(steady_clock::now() - start).count();
+                    if (left <= 0.001) break;
+                    glfwWaitEventsTimeout(left);// returns early at a key or the mouse
+                }
+            }
+        }
+
+    private:
         void frame() {
             const auto now = std::chrono::steady_clock::now();
             const double passed = std::chrono::duration<double>(now - last_).count();
             last_ = now;
-            if (playing_) time_ = std::fmod(time_ + std::min(0.1, passed) / slowness[slow_], period());
+            if (playing_) time_ = std::fmod(time_ + std::min(0.2, passed) / slowness[slow_], period());
             draw();
         }
 
-    private:
         // --- The two setups: how the puck moves ---
 
         Setup& setup() { return hitting_ ? hit_ : watch_; }
@@ -364,7 +392,10 @@ namespace {
         // --- Keys and mouse ---
 
         void listen() {
-            canvas_.onWindowResize([this](WindowSize size) { renderer_.setSize(size); });
+            canvas_.onWindowResize([this](WindowSize size) {
+                renderer_.setSize(size);
+                stale_ = true;
+            });
             canvas_.onKeyPressed([this](KeyEvent event) { press(event.key, false); });
             canvas_.onKeyRepeat([this](KeyEvent event) { press(event.key, true); });
             canvas_.onMouseDown([this](int button, Vector2 at) {
@@ -389,6 +420,7 @@ namespace {
                 if (offset_) {
                     if (const auto p = underMouse(at)) hold({(*p)[0] + (*offset_)[0], (*p)[1] + (*offset_)[1]});
                 } else if (turning_) {
+                    stale_ = true;
                     setup().azimuth -= 0.4f * static_cast<float>(at.x - mouse_.x);
                     setup().elevation = std::clamp(setup().elevation + 0.4f * static_cast<float>(at.y - mouse_.y), 4.f, 89.f);
                 } else {
@@ -397,6 +429,7 @@ namespace {
                 mouse_ = at;
             });
             canvas_.onMouseWheel([this](Vector2 delta) {
+                stale_ = true;
                 setup().zoom = std::clamp(setup().zoom * std::pow(1.1f, static_cast<float>(delta.y)), 0.5f, 4.f);
             });
         }
@@ -423,6 +456,7 @@ namespace {
         void hold(const Vec2& at) {
             const double x = size_.halfWidth - size_.puckRadius, y = size_.halfLength - size_.puckRadius;
             playing_ = false;
+            stale_ = true;
             held_ = Vec2{std::clamp(at[0], -x, x), std::clamp(at[1], -y, y)};
         }
 
@@ -433,6 +467,7 @@ namespace {
         }
 
         void press(Key key, bool repeated) {
+            stale_ = true;
             switch (key) {// these go on while the key is held down
                 case Key::LEFT: return step(-0.02);
                 case Key::RIGHT: return step(0.02);
@@ -450,6 +485,7 @@ namespace {
                 case Key::SPACE:
                     playing_ = !playing_;
                     if (playing_) held_.reset();
+                    last_ = std::chrono::steady_clock::now();
                     return;
                 case Key::COMMA: slow_ = std::min(slow_ + 1, static_cast<int>(slowness.size()) - 1); return;
                 case Key::PERIOD: slow_ = std::max(slow_ - 1, 0); return;
@@ -492,6 +528,7 @@ namespace {
         std::optional<Vec2> held_;  // where the mouse has put the puck
         std::optional<Vec2> offset_;// from the mouse to the puck, while it is dragged
         bool turning_ = false;
+        bool stale_ = true;// something has changed since the last frame
         Vector2 mouse_;
         std::chrono::steady_clock::time_point last_ = std::chrono::steady_clock::now();
 
@@ -519,7 +556,7 @@ int main() {
     try {
         Canvas canvas(Canvas::Parameters().title("Air hockey as we see it").size(1280, 680).antialiasing(4));
         Program program(canvas);
-        canvas.animate([&] { program.frame(); });
+        program.run();
         return 0;
     } catch (const std::exception& error) {
         return failed(error.what());
