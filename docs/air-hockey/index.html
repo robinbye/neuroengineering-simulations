@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air hockey as we see it</title>
+<meta name="description" content="A moving air hockey puck, an arm that hits it, and how its distance, size and speed look to an observer, according to the Riemannian geometry theory of visual perception by Neilson, Neilson and Bye (2018).">
+<style>
+:root { color-scheme: light; --ink: #16181d; --soft: #555b66; --rule: #d9dce1; --link: #0b4fb3; --seen: #c2185b; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+header, main, footer { max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+header { padding-top: 28px; }
+h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 21px; line-height: 1.25; margin: 0 0 6px; }
+p { max-width: 72ch; margin: 0 0 12px; }
+a { color: var(--link); }
+figure { margin: 0; }
+figcaption { font-size: 15px; margin-top: 8px; max-width: 64ch; }
+canvas { display: block; width: 100%; touch-action: pan-y; }
+.turn { cursor: grab; }
+.turn:active { cursor: grabbing; }
+.views, .pair { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.views { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.views canvas { height: clamp(300px, 39vh, 480px); border-radius: 6px; background: #20242b; }
+.pair { border-top: 1px solid var(--rule); padding-top: 24px; margin-top: 24px; }
+.pair canvas { height: 480px; }
+.live { border: 0; margin-top: 16px; padding-top: 0; }
+.live canvas { height: clamp(320px, 39vh, 480px); }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.zoom button { width: 44px; padding: 0; }
+.stage { position: relative; }
+.options { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0; }
+label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
+select, button { font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border: 1px solid #9aa1ad; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+button:hover { background: #f0f2f5; }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+input[type=range] { height: 44px; margin: 0; accent-color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.player { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 0; background: #fff; border-top: 1px solid var(--rule); }
+.player #time { flex: 1 1 160px; }
+#play { min-width: 84px; }
+output { font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; }
+td:nth-child(3) { color: var(--seen); font-weight: 600; }
+.setups { display: flex; margin: 0 0 12px; }
+.setups button { border-radius: 0; margin-left: -1px; }
+.setups button:first-child { border-radius: 6px 0 0 6px; margin: 0; }
+.setups button:last-child { border-radius: 0 6px 6px 0; }
+.setups [aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+[hidden] { display: none !important; }
+.failed { padding: 24px; background: #f0f2f5; }
+.notes { border-top: 1px solid var(--rule); padding-top: 24px; margin-top: 24px; }
+li { max-width: 72ch; margin-bottom: 6px; }
+ul { padding-left: 20px; }
+footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size: 14px; }
+@media (max-width: 760px) {
+  .views, .pair { grid-template-columns: minmax(0, 1fr); }
+  .views canvas { height: min(340px, 50vh); }
+  .pair canvas { height: 360px; }
+  table { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Air hockey as we see it</h1>
+<p>The puck glides at a constant speed, but it does not look that way. According to the <a href="https://doi.org/10.3390/vision2040043">2018 theory</a>, lengths look shorter in proportion to their distance from the eyes. So the puck seems to grow and speed up as it comes closer, and to shrink and slow down as it moves away.</p>
+</header>
+<main>
+<div class="setups" role="group" aria-label="Setup"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button></div>
+<p data-setup="hit">The player watches the puck, predicts where it will be, and moves the hand there to shoot it into the goal. The arm is the two-joint arm of the 2015 paper, and its hand follows a geodesic: the path it would take by free motion.</p>
+<div class="options">
+<label>Table <select id="size"><option value="1">Small, 2.1 m long</option><option value="2" selected>Double, 4.2 m long</option><option value="3">Triple, 6.3 m long</option></select></label>
+<label data-setup="watch">Puck <select id="path"><option value="bank">Bank shots</option><option value="towards">Towards and away</option><option value="across">From side to side</option></select></label>
+<label>Curves in the scene <select id="curves"><option value="sphere">Figure 6</option><option value="tilted">Figure 7</option><option value="none">None</option></select></label>
+<label><input type="checkbox" id="steady" checked> Path that would look steady</label>
+<label data-setup="hit">The player expects the puck to <select id="expects"><option value="real">move as it really does</option><option value="looks">go on as it looks right now</option></select></label>
+<label data-setup="watch"><input type="checkbox" id="pull" checked> Seeming acceleration</label>
+<label data-setup="watch">Eyes above the table <input type="range" id="height" min="0" max="0.9" step="0.05" value="0.8"> <output id="height-value" for="height"></output></label>
+</div>
+
+<div class="views">
+<figure><div class="stage"><canvas id="room" class="turn" role="img" aria-label="3D scene: an observer standing at an air hockey table with a moving puck"></canvas><div class="zoom"><button type="button" id="farther" aria-label="Zoom out">−</button><button type="button" id="nearer" aria-label="Zoom in">+</button></div></div>
+<figcaption><strong>The real scene.</strong> <span data-setup="watch">Drag the puck to move it, or drag beside it to turn the scene.</span><span data-setup="hit">Drag to turn it.</span> <b style="color:#c5162b">Red:</b> where the puck will go, with dots every 0.05 s. <b style="color:#8a6100">Yellow:</b> how it would have to move to look straight and steady. <b style="color:#12704a">Green:</b> <span data-setup="watch">the acceleration it seems to have. The light curves are those of Figure 6 or 7.</span><span data-setup="hit">the hand’s path to the hit. The yellow ring is where the player expects to hit the puck.</span></figcaption></figure>
+<figure><canvas id="eye" role="img" aria-label="The same scene from between the observer's eyes, with the gaze on the puck"></canvas>
+<figcaption><strong>Through the observer’s eyes,</strong> with the gaze on the puck. From here, all the curves look straight, and yellow lies on top of red. Only the timing of the dots differs.</figcaption></figure>
+</div>
+
+<div class="pair live" data-setup="hit">
+<figure><h2>The arm from above</h2><canvas id="above" role="img" aria-label="The arm, the puck and the near end of the table from above"></canvas>
+<figcaption>Green: the planned path of the hand. Red: the way the puck goes. Dashed ring: where the player expects to hit it. The grey curves are free motions of the hand from where it is now, all with the same energy.</figcaption></figure>
+<figure><h2>The same movement in joint angles</h2><canvas id="joints" role="img" aria-label="The movement as a path through shoulder and elbow angles"></canvas>
+<figcaption>The blue dot is the arm’s posture now. The green path is a geodesic, the path that needs the least kinetic energy in the given time. The dashed line changes both joints evenly, and needs more. <strong id="verdict" role="status"></strong></figcaption></figure>
+</div>
+
+<div class="pair live">
+<figure><h2>Figure 6, with the puck as the starting point</h2><canvas id="sphere" class="turn" role="img" aria-label="Figure 6 of the paper, recomputed for the puck's position: curves on a sphere around the observer"></canvas>
+<figcaption>The curves start at right angles to the line of sight and stay on a sphere around the observer. The sphere grows and shrinks with the puck’s distance, but its shape stays the same.</figcaption></figure>
+<figure><h2>Figure 7, with the puck as the starting point</h2><canvas id="tilted" class="turn" role="img" aria-label="Figure 7 of the paper, recomputed for the puck's position: curves that leave the sphere"></canvas>
+<figcaption><label>Curves start in <select id="plane"><option value="vertical">the vertical plane, as published</option><option value="table">the plane of the table</option></select></label><br>The closer the line of sight comes to lying in that plane, the more the curves spiral away from the sphere.</figcaption></figure>
+</div>
+<p style="margin-top:12px">In both figures the large dot is the observer and the arrow points along the line of sight. The small dots are <span id="dot-step"></span> s apart, and the table is drawn in blue. Turning one figure turns the other.</p>
+
+<div class="pair">
+<div>
+<h2>What is real and what is seen</h2>
+<table>
+<thead><tr><th scope="col">Puck</th><th scope="col">Real</th><th scope="col">Perceived</th></tr></thead>
+<tbody>
+<tr><th scope="row">Distance</th><td id="real-distance"></td><td id="seen-distance"></td></tr>
+<tr><th scope="row">Width</th><td id="real-size"></td><td id="seen-size"></td></tr>
+<tr><th scope="row">Speed</th><td id="real-speed"></td><td id="seen-speed"></td></tr>
+<tr><th scope="row">Acceleration</th><td><span data-setup="watch">none between bounces</span><span data-setup="hit">none between hits and bounces</span></td><td id="seen-pull"></td></tr>
+<tr><th scope="row">Direction of gaze</th><td id="gaze" colspan="2"></td></tr>
+</tbody>
+</table>
+</div>
+<figure><canvas id="chart" style="height:290px" role="img" aria-label="Chart over time: the real size and speed stay constant, while the perceived size and speed rise and fall"></canvas>
+<figcaption>Size and speed as a multiple of their values at 1.5 m. Both follow the same curve, 1.5 m divided by the distance.</figcaption></figure>
+</div>
+
+<div class="pair">
+<figure><h2>The table in perceived space</h2><canvas id="perceived" class="turn" role="img" aria-label="The table and puck drawn with direction and the logarithm of distance as axes"></canvas></figure>
+<div>
+<h2>A flat table looks curved</h2>
+<p>This is the same table and puck, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. The grid squares are <span id="square"></span> cm wide in the real world, so equal squares show how much the space is stretched from place to place. The small red dots are 0.1 s apart: they are evenly spaced on the table, but not here.</p>
+<p>The puck stays at one height in the room, but not here. Its elevation changes as it comes closer. <span data-setup="watch">Set the eyes level with the table to see the exception: the elevation stays at zero and the table becomes flat.</span></p>
+<p>In the height direction and in depth, distances in this picture are true perceived lengths. Sideways, they are too long by a factor of 1/cos <i>φ</i>, as on a world map, which stretches the near end.</p>
+</div>
+</div>
+
+<section class="notes">
+<h2>What comes from the paper, and what we added</h2>
+<ul>
+<li><strong>From the paper:</strong> perceived length is real length divided by distance (Equation 7), the curves that look straight and steady (Equation 17), and the seeming acceleration of something that moves steadily (Equation 20). As in the paper, all curves start at 1 m/s.</li>
+<li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck. This assumes that the gaze stays on the puck, that perception has no delay, and that the observer’s head is still.</li>
+<li><strong>The game:</strong> the observer stands at the end of the table. In the first setup, the middle of the small table is 1.5 m from the eyes. The larger tables are bigger than real ones, and their pucks grow with them, so that the distance changes more and the effect is easier to see. The puck is a point at the table’s height in the calculations. It glides at 2 m/s without friction, or at 3 m/s after a hit, and bounces without losing speed. The seeming acceleration leaves out the bounces.</li>
+<li><strong>The arm:</strong> its lengths, masses and starting posture are those of the 2015 paper, and the shoulder is placed relative to the eyes as in the 2021 paper. The arm moves in one horizontal plane, 9 cm above the table, so the player sits low. The hand’s path is an exact geodesic of the arm’s kinetic energy.</li>
+<li><strong>The hit:</strong> the papers plan movements as chains of short submovements with as little acceleration as possible. Here there is just one, which starts 0.5 s before the expected hit and has the speed that the shot needs. The player has no reaction time and knows the arm perfectly. The mallet is smooth and much heavier than the puck.</li>
+<li><strong>“As it looks right now”</strong> is a thought experiment, not a claim of the papers: the player takes the perceived speed at face value and expects it to stay the same. The puck then seems slower than it is, and the hand comes too late. The 2018 paper argues that knowledge and experience correct what we see.</li>
+<li><strong>Length of the curves:</strong> the paper follows them for a fixed time from 5 m. Here the time is scaled with the distance, so that the curves always cover the same angle.</li>
+</ul>
+</section>
+</main>
+<div class="player" id="player" style="max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)">
+<button type="button" id="play">Pause</button>
+<input type="range" id="time" min="0" max="1000" value="0" aria-label="Moment in the movement">
+<output id="clock"></output>
+<label>Speed <select id="rate"><option value="1">Real time</option><option value="0.5">2 times slower</option><option value="0.3333333333333333" selected>3 times slower</option><option value="0.2">5 times slower</option><option value="0.1">10 times slower</option></select></label>
+</div>
+<footer>
+<div style="max-width:1240px">
+<p>In honour of the late Peter D. Neilson and his wife Megan D. Neilson. See also the <a href="https://robinbye.github.io/neuroengineering-simulations/">interactive figures</a> and the <a href="https://github.com/robinbye/neuroengineering-simulations">simulation repository</a>.</p>
+<p>This page was automatically created by Claude, an AI model from Anthropic, with Robin T. Bye guiding the process. The authors have not yet tested it. Where it differs from the published papers, trust the papers.</p>
+<p>Drawn with <a href="https://threejs.org/">three.js</a> (<a href="vendor/three-LICENSE.txt">MIT licence</a>).</p>
+</div>
+</footer>
+<script src="vendor/three.min.js"></script>
+<script src="geometry.js"></script>
+<script src="arm.js"></script>
+<script src="room.js"></script>
+<script src="figures.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

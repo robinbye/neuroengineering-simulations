@@ -1,0 +1,327 @@
+// The flat canvases: Figures 6 and 7 in the style of the paper, the table in
+// perceived space, and the chart over time.
+"use strict";
+
+const Figures = (() => {
+  const INK = "#16181d";
+  const TABLE = "#1f5fbf";
+  const PUCK = "#e01f35";
+  const SEEN = "#c2185b";
+  const FONT = "system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+  /** Orthographic view of a box, seen from an azimuth and elevation (rad). */
+  function projector(view, limits, azimuth, elevation, axisRoom) {
+    const { width, height } = view.canvas;
+    const [ca, sa, ce, se] = [Math.cos(azimuth), Math.sin(azimuth), Math.cos(elevation), Math.sin(elevation)];
+    const right = [-sa, ca, 0];
+    const up = [-se * ca, -se * sa, ce];
+    const towards = [ce * ca, ce * sa, se];
+    const middle = limits.map(([a, b]) => (a + b) / 2);
+    const half = limits.map(([a, b]) => (b - a) / 2);
+    // The scale fits the box from every side at a usual height, so turning does not change it.
+    const flat = Math.hypot(half[0], half[1]);
+    const tall = half[2] * Math.cos(0.4) + flat * Math.sin(0.4);
+    const k = Math.min((width / 2 - axisRoom) / flat, (height / 2 - axisRoom * 0.7) / tall);
+    const to = (p) => {
+      const d = p.map((v, i) => v - middle[i]);
+      return [width / 2 + k * Geometry.dot(d, right), height / 2 - k * Geometry.dot(d, up)];
+    };
+    return { to, towards, limits, k };
+  }
+
+  function stroke(view, points, colour, width, closed) {
+    view.beginPath();
+    let drawing = false;
+    for (const p of points) {
+      if (!p) drawing = false;
+      else if (drawing) view.lineTo(p[0], p[1]);
+      else {
+        view.moveTo(p[0], p[1]);
+        drawing = true;
+      }
+    }
+    if (closed) view.closePath();
+    view.strokeStyle = colour;
+    view.lineWidth = width;
+    view.stroke();
+  }
+
+  /** Grid on the three far sides of the box, and numbers on the near edges. */
+  function drawBox(view, box, names, steps, ratio) {
+    const { to, towards, limits } = box;
+    const far = limits.map((l, i) => l[towards[i] > 0 ? 0 : 1]);
+    const near = limits.map((l, i) => l[towards[i] > 0 ? 1 : 0]);
+    const ticks = limits.map(([a, b], i) => {
+      const list = [];
+      for (let v = Math.ceil(a / steps[i] - 1e-9) * steps[i]; v <= b + 1e-9; v += steps[i]) list.push(v);
+      return list;
+    });
+    for (let i = 0; i < 3; i++) {
+      for (const j of [0, 1, 2].filter((other) => other !== i)) {
+        for (const v of ticks[i]) {
+          const ends = limits[j].map((e) => {
+            const p = [...far];
+            p[i] = v;
+            p[j] = e;
+            return to(p);
+          });
+          stroke(view, ends, "#dfe2e6", ratio);
+        }
+      }
+    }
+    view.font = `${13 * ratio}px ${FONT}`;
+    view.fillStyle = INK;
+    view.textAlign = "center";
+    view.textBaseline = "middle";
+    const centre = to(limits.map(([a, b]) => (a + b) / 2));
+    for (let i = 0; i < 3; i++) {
+      // Of the parallel edges, take the lowest (x, y) or leftmost (z) one.
+      let base = [...near];
+      base[2] = limits[2][0];
+      if (i === 2) {
+        const corners = [[near[0], far[1]], [far[0], near[1]]].map(([x, y]) => [x, y, 0]);
+        base = corners.reduce((a, b) => (to(a)[0] < to(b)[0] ? a : b));
+      }
+      const on = (v) => {
+        const p = [...base];
+        p[i] = v;
+        return to(p);
+      };
+      const [a, b] = limits[i].map(on);
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      stroke(view, [a, b], "#333", ratio);
+      if (length < 60 * ratio) continue; // seen from the end
+      let out = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (out[0] * (mid[0] - centre[0]) + out[1] * (mid[1] - centre[1]) < 0) out = out.map((v) => -v);
+      for (const v of ticks[i]) {
+        const p = on(v);
+        view.fillText(String(Math.round(v * 100) / 100).replace("-", "−"), p[0] + 16 * ratio * out[0], p[1] + 13 * ratio * out[1]);
+      }
+      view.font = `italic ${14 * ratio}px ${FONT}`;
+      if (i === 2) { // above the top of the axis, clear of the numbers
+        const [topX, topY] = on(limits[2][1]);
+        view.fillText(names[2], topX, topY - 14 * ratio);
+        view.font = `${13 * ratio}px ${FONT}`;
+        continue;
+      }
+      const spare = view.measureText(names[i]).width / 2 + 2 * ratio;
+      const x = Math.min(view.canvas.width - spare, Math.max(spare, mid[0] + 48 * ratio * out[0]));
+      view.fillText(names[i], x, mid[1] + 33 * ratio * out[1]);
+      view.font = `${13 * ratio}px ${FONT}`;
+    }
+  }
+
+  /** A curve with the parts outside the box left out, as in the paper. */
+  function clipped(curve, box) {
+    const inside = (p) => p.every((v, i) => v >= box.limits[i][0] - 1e-6 && v <= box.limits[i][1] + 1e-6);
+    return curve.map((p) => (inside(p) ? box.to(p) : null));
+  }
+
+  function dot(view, [x, y], radius, colour) {
+    view.fillStyle = colour;
+    view.beginPath();
+    view.arc(x, y, radius, 0, 7);
+    view.fill();
+  }
+
+  function arrowTo(view, from, to, ratio) {
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const length = Math.hypot(dx, dy);
+    if (length < 4 * ratio) return;
+    const [ux, uy] = [dx / length, dy / length];
+    const head = Math.min(13 * ratio, length);
+    stroke(view, [from, [to[0] - ux * head * 0.8, to[1] - uy * head * 0.8]], "#000", 2.6 * ratio);
+    view.fillStyle = "#000";
+    view.beginPath();
+    view.moveTo(to[0], to[1]);
+    for (const side of [1, -1]) {
+      view.lineTo(to[0] - ux * head - side * uy * head * 0.4, to[1] - uy * head + side * ux * head * 0.4);
+    }
+    view.fill();
+  }
+
+  /** Figure 6 or 7: 36 geodesics from the puck, with dots at equal times. */
+  function drawFan(view, { curves, dots, point, outline, limits, azimuth, elevation, ratio }) {
+    view.clearRect(0, 0, view.canvas.width, view.canvas.height);
+    const box = projector(view, limits, azimuth, elevation, 48 * ratio);
+    const step = limits[0][1] > 3 ? 2 : 1;
+    drawBox(view, box, ["x (m)", "y (m)", "z (m)"], [step, step, step], ratio);
+    const corners = clipped(outline, box);
+    if (corners.every(Boolean)) {
+      stroke(view, corners, TABLE, 1.6 * ratio, true);
+      view.fillStyle = "rgb(31 95 191 / .1)";
+      view.fill();
+    }
+    curves.forEach((curve, i) => stroke(view, clipped(curve, box), "#000", (i % 9 ? 0.7 : 1.7) * ratio));
+    for (const curve of dots) for (const p of clipped(curve, box)) if (p) dot(view, p, 1.5 * ratio, "#000");
+    const observer = box.to([0, 0, 0]);
+    arrowTo(view, observer, box.to(Geometry.scale(point, 0.55)), ratio);
+    dot(view, observer, 6 * ratio, "#000");
+    dot(view, box.to(point), 5 * ratio, PUCK);
+  }
+
+  /** Place in perceived space: to the right (-theta), into depth (ln r), up (phi). */
+  function perceived(point) {
+    const { r, theta, phi } = Geometry.gaze(point);
+    return [Math.PI / 2 - theta, Math.log(r), phi];
+  }
+
+
+  function drawPerceived(view, { size, centre, point, trail, marks, azimuth, elevation, ratio }) {
+    view.clearRect(0, 0, view.canvas.width, view.canvas.height);
+    const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, 0.2]], azimuth, elevation, 48 * ratio);
+    drawBox(view, box, ["θ (rad)", "ln r", "φ (rad)"], [0.5, 0.5, 0.5], ratio);
+    const { halfWidth: hw, halfLength: hl, puckRadius } = size;
+    const square = hw / 3.5;
+    const on = (x, y) => box.to(perceived(Geometry.add(centre, [x, y, 0])));
+    const line = (x0, y0, x1, y1) => Array.from({ length: 41 }, (_, i) => on(x0 + (x1 - x0) * i / 40, y0 + (y1 - y0) * i / 40));
+    const ring = (x, y, radius) => Array.from({ length: 49 }, (_, i) => on(x + radius * Math.cos(i * Math.PI / 24), y + radius * Math.sin(i * Math.PI / 24)));
+    const edge = [line(-hw, -hl, hw, -hl), line(hw, -hl, hw, hl), line(hw, hl, -hw, hl), line(-hw, hl, -hw, -hl)].flat();
+    stroke(view, edge, TABLE, 2 * ratio, true);
+    view.fillStyle = "rgb(31 95 191 / .1)";
+    view.fill();
+    for (let i = 1; i < 7; i++) stroke(view, line(-hw + square * i, -hl, -hw + square * i, hl), "rgb(31 95 191 / .5)", ratio);
+    for (let i = 1; i < 14; i++) stroke(view, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 ? 1.8 : 1) * ratio);
+    stroke(view, trail.map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
+    for (const p of marks) dot(view, box.to(perceived(p)), 2.6 * ratio, "#a3122a");
+    const [px, py] = Geometry.add(point, Geometry.scale(centre, -1));
+    stroke(view, ring(px, py, puckRadius), PUCK, ratio, true);
+    view.fillStyle = PUCK;
+    view.fill();
+  }
+
+  /** Perceived size and speed over one round of the path. */
+  function drawChart(view, { samples, now, period, held, ratio }) {
+    const { width, height } = view.canvas;
+    view.clearRect(0, 0, width, height);
+    const [left, right, top, bottom] = [44 * ratio, 12 * ratio, 28 * ratio, 42 * ratio];
+    const highest = Math.max(2, Math.ceil(Math.max(...samples) * 2 + 0.2) / 2);
+    const x = (t) => left + t / period * (width - left - right);
+    const y = (v) => height - bottom - v / highest * (height - top - bottom);
+    view.font = `${13 * ratio}px ${FONT}`;
+    view.textBaseline = "middle";
+    for (let v = 0; v <= highest + 1e-9; v += highest > 3 ? 1 : 0.5) {
+      stroke(view, [[left, y(v)], [width - right, y(v)]], v ? "#e6e8eb" : "#333", ratio);
+      view.fillStyle = "#555b66";
+      view.textAlign = "right";
+      view.fillText(`${v}×`, left - 8 * ratio, y(v));
+    }
+    view.textAlign = "center";
+    const step = [0.2, 0.5, 1].find((s) => period / s <= 9) ?? 2;
+    for (let t = 0; t <= period + 1e-9; t += step) view.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
+    view.fillText("time (s, real time)", (left + width - right) / 2, height - 10 * ratio);
+    stroke(view, [[left, y(1)], [width - right, y(1)]], INK, 2 * ratio);
+    stroke(view, samples.map((v, i) => [x(period * i / (samples.length - 1)), y(v)]), SEEN, 2.5 * ratio);
+    if (held) { // the puck is held in one place
+      view.setLineDash([6 * ratio, 5 * ratio]);
+      stroke(view, [[left, y(held)], [width - right, y(held)]], SEEN, 1.6 * ratio);
+      view.setLineDash([]);
+    }
+    const at = samples[Math.round(now / period * (samples.length - 1))];
+    if (!held) {
+      stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
+      dot(view, [x(now), y(1)], 4.5 * ratio, INK);
+      dot(view, [x(now), y(at)], 5.5 * ratio, SEEN);
+    }
+    view.textAlign = "left";
+    view.font = `600 ${14 * ratio}px ${FONT}`;
+    view.fillStyle = SEEN;
+    view.fillText("Perceived", left, 12 * ratio);
+    view.fillStyle = INK;
+    view.fillText("Real", left + 84 * ratio, 12 * ratio);
+  }
+
+  /** Plain axes for a flat drawing. Returns the function that places a point. */
+  function flatAxes(view, [[x0, x1], [y0, y1]], equal, step, names, ratio) {
+    const { width, height } = view.canvas;
+    view.clearRect(0, 0, width, height);
+    const [left, right, top, bottom] = [52 * ratio, 12 * ratio, 12 * ratio, 46 * ratio];
+    let [kx, ky] = [(width - left - right) / (x1 - x0), (height - top - bottom) / (y1 - y0)];
+    if (equal) kx = ky = Math.min(kx, ky);
+    const from = left + (width - left - right - kx * (x1 - x0)) / 2;
+    const to = ([x, y]) => [from + (x - x0) * kx, height - bottom - (y - y0) * ky];
+    view.font = `${13 * ratio}px ${FONT}`;
+    view.textBaseline = "middle";
+    view.fillStyle = "#555b66";
+    const text = (v) => String(Math.round(v * 100) / 100).replace("-", "−");
+    for (let x = Math.ceil(x0 / step - 1e-9) * step; x <= x1 + 1e-9; x += step) {
+      stroke(view, [to([x, y0]), to([x, y1])], "#e6e8eb", ratio);
+      view.textAlign = "center";
+      view.fillText(text(x), to([x, y0])[0], height - bottom + 14 * ratio);
+    }
+    for (let y = Math.ceil(y0 / step - 1e-9) * step; y <= y1 + 1e-9; y += step) {
+      stroke(view, [to([x0, y]), to([x1, y])], "#e6e8eb", ratio);
+      view.textAlign = "right";
+      view.fillText(text(y), to([x0, y])[0] - 8 * ratio, to([x0, y])[1]);
+    }
+    view.textAlign = "center";
+    view.fillText(names[0], (to([x0, y0])[0] + to([x1, y0])[0]) / 2, height - 12 * ratio);
+    view.save();
+    view.translate(to([x0, y0])[0] - 42 * ratio, (to([x0, y0])[1] + to([x0, y1])[1]) / 2);
+    view.rotate(-Math.PI / 2);
+    view.fillText(names[1], 0, 0);
+    view.restore();
+    view.beginPath();
+    view.rect(...to([x0, y1]), kx * (x1 - x0), ky * (y1 - y0));
+    view.save();
+    view.clip(); // drawings stay inside the axes until the caller restores
+    return { to, k: kx };
+  }
+
+  const REACH = "#0f7a45";
+  const EXPECTED = "#c98a00";
+
+  /** The arm and the near end of the table from above, seen from the shoulder. */
+  function drawArmAbove(view, { size, angles, fan, plan, contact, puck, course, target, malletRadius, ratio }) {
+    const { to, k } = flatAxes(view, [[-0.75, 0.55], [-0.12, 0.88]], true, 0.2, ["to the right of the shoulder (m)", "ahead (m)"], ratio);
+    const near = -Arm.shoulder(size)[1] - size.halfLength;
+    const right = size.halfWidth - Arm.SHOULDER[0];
+    const left = -size.halfWidth - Arm.SHOULDER[0];
+    const corners = [[left, near], [right, near], [right, 9], [left, 9]].map(to);
+    stroke(view, corners, TABLE, 2 * ratio, true);
+    view.fillStyle = "rgb(31 95 191 / .1)";
+    view.fill();
+    fan.forEach((curve, i) => stroke(view, curve.map((a) => to(Arm.hand(a))), "#777", (i % 9 ? 0.6 : 1.3) * ratio));
+    stroke(view, course.map(to), PUCK, 1.6 * ratio);
+    if (target) {
+      view.setLineDash([5 * ratio, 4 * ratio]);
+      stroke(view, Array.from({ length: 41 }, (_, i) => to([
+        target[0] + size.puckRadius * Math.cos(i * Math.PI / 20), target[1] + size.puckRadius * Math.sin(i * Math.PI / 20)])), EXPECTED, 2.4 * ratio);
+      view.setLineDash([]);
+      stroke(view, plan.map((a) => to(Arm.hand(a))), REACH, 2.6 * ratio);
+      dot(view, to(contact), 3.5 * ratio, REACH);
+    }
+    const [elbow, hand] = [Arm.elbowAt(angles), Arm.hand(angles)];
+    view.lineCap = view.lineJoin = "round";
+    stroke(view, [[0, 0], elbow, hand].map(to), "rgb(198 142 108 / .85)", 0.06 * k);
+    view.lineCap = "butt";
+    dot(view, to([0, 0]), 5 * ratio, INK);
+    dot(view, to(elbow), 5 * ratio, INK);
+    view.globalAlpha = 0.85;
+    dot(view, to(hand), malletRadius * k, "#1c6fd1");
+    view.globalAlpha = 1;
+    dot(view, to(puck), size.puckRadius * k, PUCK);
+    view.restore();
+  }
+
+  /** The same movement as a path through the arm's postures. */
+  function drawJoints(view, { angles, fan, plan, ratio }) {
+    const degrees = (a) => a.map((v) => v * 180 / Math.PI);
+    const { to } = flatAxes(view, [[-30, 110], [20, 160]], true, 20, ["shoulder angle (°)", "elbow angle (°)"], ratio);
+    const at = (a) => to(degrees(a));
+    fan.forEach((curve, i) => stroke(view, curve.map(at), "#777", (i % 9 ? 0.6 : 1.3) * ratio));
+    if (plan) {
+      view.setLineDash([5 * ratio, 4 * ratio]);
+      stroke(view, [at(plan[0]), at(plan.at(-1))], INK, 1.4 * ratio);
+      view.setLineDash([]);
+      stroke(view, plan.map(at), REACH, 2.6 * ratio);
+      dot(view, at(plan[0]), 4 * ratio, INK);
+      dot(view, at(plan.at(-1)), 4 * ratio, REACH);
+    }
+    dot(view, at(angles), 6 * ratio, "#1c6fd1");
+    view.restore();
+  }
+
+  return { drawFan, drawPerceived, drawChart, drawArmAbove, drawJoints };
+})();

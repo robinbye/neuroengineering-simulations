@@ -138,7 +138,7 @@ programs. They do not test the theory itself.
   how to reproduce the figures
 * [`src/python`](src/python/README.md): the simulations in Python, with one
   script for each paper figure. Start here to run something
-* [`docs`](docs): the web page with the interactive 3D figures
+* [`docs`](docs): the web pages with the interactive 3D figures and the [air hockey scene](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
 
