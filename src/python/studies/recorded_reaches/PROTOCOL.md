@@ -160,3 +160,23 @@ The conclusion holds only if it is the same in all of these.
 **Model recovery.** Simulated people follow each model exactly, plus each person's own
 deviations from their average path to the same target. If the true model does not
 win, the result is "undecided".
+
+### Correction of data set C (2026-12-25, after its first result)
+
+The first result for data set C used a wrong shoulder and is withdrawn. The geometry had been taken from the Jacobians in
+the file. The paper describes other axes, in words and in its Figure 4: elevation about the
+front-back axis, then rotation about the vertical axis, then flexion about the sideways axis, then the elbow.
+
+Both conditions used the same targets, which tells the two apart without any model of
+movement. With the Jacobians' axes, a person's average end point for a target moves 35 cm
+between conditions; with the paper's axes, 14 cm (smaller for all 17 people). The end points of single
+movements also scatter less (2.3 cm instead of 3.3), and the third target then lies
+inward, as the paper says. A fixed 20 degrees added to the flexion angle brings
+the 14 cm down to 5 (10 degrees: 9; 30 degrees: 7), so the recorded zero is probably not a hanging arm.
+
+New rules, committed before the comparison was repeated:
+
+* The paper's axes are used, with 20 degrees added to flexion for everyone.
+* The comparison is repeated with 0, 10 and 30 degrees, and with 20 degrees added to the
+  elbow instead (7 cm). A conclusion holds only if it is the same in these and in all inertias above.
+* Everything else stays as it was.
