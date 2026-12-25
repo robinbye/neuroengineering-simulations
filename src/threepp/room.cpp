@@ -547,9 +547,9 @@ void Room::aim(View view, const Vector3& from, const Vector3& to) {
     cameras_[view]->lookAt(to);
 }
 
-void Room::draw(View view, int width, int height, float thickness) {
-    renderer_.setViewport(0, 0, width, height);
-    renderer_.setScissor(0, 0, width, height);
+void Room::draw(View view, int width, int height, float thickness, int left) {
+    renderer_.setViewport(left, 0, width, height);
+    renderer_.setScissor(left, 0, width, height);
     for (const auto& line : lines_) line->fit(static_cast<float>(width), static_cast<float>(height), thickness);
     cameras_[view]->aspect = static_cast<float>(width) / static_cast<float>(height);
     cameras_[view]->updateProjectionMatrix();

@@ -69,7 +69,8 @@ public:
     void setPull(const std::optional<threepp::Vector3>& pull);
 
     void aim(View view, const threepp::Vector3& from, const threepp::Vector3& to);
-    void draw(View view, int width, int height, float thickness);
+    /// `left` is the distance from the left edge of the window, for two views side by side.
+    void draw(View view, int width, int height, float thickness, int left = 0);
 
     /// Where a point lands in the outside view, from -1 to 1 rightwards and upwards.
     threepp::Vector2 onScreen(const threepp::Vector3& point) const;
