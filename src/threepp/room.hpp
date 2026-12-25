@@ -1,0 +1,103 @@
+// The realistic air hockey scene, drawn with threepp: a room, the table, the
+// observer and the puck. The egocentre is the origin and z is up, as in
+// docs/air-hockey/geometry.js. Lengths are in metres.
+#ifndef AIR_HOCKEY_ROOM_HPP
+#define AIR_HOCKEY_ROOM_HPP
+
+#include "threepp/core/InstancedBufferGeometry.hpp"
+#include "threepp/threepp.hpp"
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+struct TableSize {
+    float scale, halfWidth, halfLength, height;
+};
+
+/// Segment lengths of the arm, and the height of its joints above the table.
+struct ArmSize {
+    float upper, fore, height;
+};
+
+/// An RGBA picture, with the top row first.
+struct Picture {
+    std::vector<unsigned char> pixels;
+    unsigned int width, height;
+};
+
+/// Many line segments with a width in pixels. OpenGL itself draws lines only
+/// one pixel wide in most browsers.
+class Ribbons {
+public:
+    Ribbons(int capacity, const threepp::Color& colour, float width, float opacity);
+
+    /// Segments as x, y, z of the start and of the end.
+    void set(const float* values, int segments);
+    void fit(float width, float height, float thickness);
+
+    std::shared_ptr<threepp::Mesh> mesh;
+
+private:
+    int capacity_;
+    float width_;
+    std::shared_ptr<threepp::InstancedBufferGeometry> geometry_;
+    std::shared_ptr<threepp::ShaderMaterial> material_;
+};
+
+class Room {
+public:
+    enum Line { Thin, Thick, Gaze, Real, Steady, Reach, LineCount };
+    enum Beads { RealBeads, SteadyBeads, BeadsCount };
+    enum View { Outside, Eye };
+
+    Room(threepp::GLRenderer& renderer, Picture floor, Picture field);
+
+    void arrange(float eyeHeight, const TableSize& size, const threepp::Vector3& centre, bool playing, const ArmSize& arm);
+
+    void movePuck(const threepp::Vector3& at);
+    /// The light curves have 36 lines, and every ninth one is thick.
+    static constexpr int fanDotCapacity = 36 * 24;
+    void setLine(Line line, const float* values, int segments) { lines_[line]->set(values, segments); }
+    void setBeads(Beads beads, const float* values, int count);
+    /// Dots on the light curves, as x, y, z and the number of the curve that each is on.
+    void setFanDots(const float* values, int count);
+    void poseArm(const threepp::Vector3& shoulder, const threepp::Vector3& elbow, const threepp::Vector3& hand);
+    void markSpot(const std::optional<threepp::Vector3>& at, float radius);
+    void setPull(const std::optional<threepp::Vector3>& pull);
+
+    void aim(View view, const threepp::Vector3& from, const threepp::Vector3& to);
+    void draw(View view, int width, int height, float thickness);
+
+    /// Where a point lands in the outside view, from -1 to 1 rightwards and upwards.
+    threepp::Vector2 onScreen(const threepp::Vector3& point) const;
+    /// The point on the table's surface that is drawn at such a place.
+    std::optional<threepp::Vector3> onTable(const threepp::Vector2& place) const;
+
+private:
+    struct Limb;
+    struct PlayingArm;
+
+    std::shared_ptr<threepp::Group> table(const TableSize& size, bool withMallets);
+    std::shared_ptr<threepp::Group> observer(float floor, bool playing) const;
+    std::shared_ptr<threepp::Group> walls(const std::shared_ptr<threepp::Texture>& boards) const;
+
+    threepp::GLRenderer& renderer_;
+    std::shared_ptr<threepp::Texture> field_;
+    std::shared_ptr<threepp::Scene> scene_ = threepp::Scene::create();
+    std::shared_ptr<threepp::Group> place_ = threepp::Group::create();// moves with the table when the eyes do
+    std::shared_ptr<threepp::Group> walls_, furniture_, rim_, person_;
+    std::shared_ptr<threepp::Mesh> puck_, spot_, shaft_, head_;
+    std::shared_ptr<threepp::Group> pull_ = threepp::Group::create();
+    std::shared_ptr<PlayingArm> arm_;
+    std::array<std::unique_ptr<Ribbons>, LineCount> lines_;
+    std::array<std::shared_ptr<threepp::InstancedMesh>, BeadsCount> beads_;
+    std::shared_ptr<threepp::InstancedMesh> fanDots_;
+    std::array<std::shared_ptr<threepp::PerspectiveCamera>, 2> cameras_;
+    float scale_ = 0;
+    bool playing_ = false;
+};
+
+#endif// AIR_HOCKEY_ROOM_HPP
