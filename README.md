@@ -5,6 +5,12 @@
 Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
+**[Try it in your browser: air hockey as we see it](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)**.
+Watch or drag a puck and see how its size, speed and path look to an observer,
+or let the arm of the 2015 paper hit it into the goal.
+
+[![An observer watches an air hockey puck in a 3D room, next to the same scene through the observer's eyes](docs/air-hockey/preview.jpg)](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
+
 > [!WARNING]
 > This Python port from the original Matlab and Simulink programs and the wiki were
 > automatically created by Claude, an AI model from Anthropic, with
@@ -114,7 +120,7 @@ From Neilson, Neilson & Bye (2021), paper 3 above:
 
 ## How well the Python version matches
 
-All 27 automatic tests pass. The main ones compare the results with the original
+All 59 automatic tests pass. The main ones compare the results with the original
 Matlab curves and with the mathematics:
 
 | What is compared | With what | Largest difference |
