@@ -1,0 +1,450 @@
+{
+ "geodesic": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    7.757,
+    7.386,
+    8.185
+   ],
+   "joint angles": [
+    22.559,
+    21.635,
+    23.472
+   ],
+   "constant turning": [
+    21.291,
+    20.435,
+    22.169
+   ],
+   "straight hand": [
+    12.728,
+    12.018,
+    13.537
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    7.249,
+    6.923,
+    7.619
+   ],
+   "joint angles": [
+    18.237,
+    17.601,
+    18.866
+   ],
+   "constant turning": [
+    17.317,
+    16.816,
+    17.817
+   ],
+   "straight hand": [
+    10.406,
+    10.041,
+    10.827
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -14.801,
+     -15.868,
+     -13.693
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -13.534,
+     -14.646,
+     -12.426
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -4.97,
+     -5.882,
+     -4.096
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.077,
+    1.065,
+    1.089
+   ],
+   "joint angles": [
+    0.251,
+    0.156,
+    0.356
+   ],
+   "straight hand": [
+    0.774,
+    0.741,
+    0.803
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    18.194,
+    17.385,
+    19.02
+   ],
+   "joint angles": [
+    10.001,
+    8.979,
+    11.098
+   ],
+   "straight hand": [
+    23.988,
+    22.902,
+    24.99
+   ]
+  }
+ },
+ "joint angles": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    23.344,
+    22.294,
+    24.369
+   ],
+   "joint angles": [
+    7.741,
+    7.375,
+    8.159
+   ],
+   "constant turning": [
+    13.334,
+    12.48,
+    14.282
+   ],
+   "straight hand": [
+    29.313,
+    27.993,
+    30.659
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    18.53,
+    17.914,
+    19.127
+   ],
+   "joint angles": [
+    7.228,
+    6.89,
+    7.613
+   ],
+   "constant turning": [
+    10.488,
+    10.051,
+    11.026
+   ],
+   "straight hand": [
+    22.672,
+    22.037,
+    23.313
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     15.603,
+     14.385,
+     16.758
+    ],
+    "people with lower error": 0,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     10.01,
+     8.965,
+     11.058
+    ],
+    "people with lower error": 0,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -5.969,
+     -6.943,
+     -5.074
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    0.054,
+    0.03,
+    0.077
+   ],
+   "joint angles": [
+    1.007,
+    0.99,
+    1.024
+   ],
+   "straight hand": [
+    0.003,
+    -0.015,
+    0.02
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    19.418,
+    18.434,
+    20.423
+   ],
+   "joint angles": [
+    10.591,
+    9.642,
+    11.591
+   ],
+   "straight hand": [
+    25.755,
+    24.422,
+    26.978
+   ]
+  }
+ },
+ "constant turning": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    21.681,
+    20.819,
+    22.555
+   ],
+   "joint angles": [
+    12.982,
+    12.185,
+    13.856
+   ],
+   "constant turning": [
+    7.807,
+    7.435,
+    8.23
+   ],
+   "straight hand": [
+    27.351,
+    26.08,
+    28.568
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    17.446,
+    16.928,
+    17.978
+   ],
+   "joint angles": [
+    10.389,
+    9.954,
+    10.916
+   ],
+   "constant turning": [
+    7.28,
+    6.949,
+    7.659
+   ],
+   "straight hand": [
+    21.18,
+    20.49,
+    21.848
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     8.699,
+     7.338,
+     9.957
+    ],
+    "people with lower error": 0,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     13.875,
+     12.72,
+     14.998
+    ],
+    "people with lower error": 0,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -5.67,
+     -6.623,
+     -4.815
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    -0.001,
+    -0.004,
+    0.003
+   ],
+   "joint angles": [
+    0.011,
+    0.004,
+    0.019
+   ],
+   "straight hand": [
+    -0.002,
+    -0.005,
+    0.0
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    19.581,
+    18.582,
+    20.607
+   ],
+   "joint angles": [
+    10.74,
+    9.696,
+    11.832
+   ],
+   "straight hand": [
+    25.896,
+    24.572,
+    27.116
+   ]
+  }
+ },
+ "straight hand": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    12.856,
+    12.035,
+    13.803
+   ],
+   "joint angles": [
+    28.535,
+    27.404,
+    29.607
+   ],
+   "constant turning": [
+    27.125,
+    25.906,
+    28.268
+   ],
+   "straight hand": [
+    7.735,
+    7.379,
+    8.14
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    10.383,
+    10.031,
+    10.783
+   ],
+   "joint angles": [
+    22.446,
+    21.785,
+    23.107
+   ],
+   "constant turning": [
+    21.037,
+    20.352,
+    21.683
+   ],
+   "straight hand": [
+    7.247,
+    6.925,
+    7.601
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -15.68,
+     -16.504,
+     -14.815
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -14.27,
+     -15.14,
+     -13.366
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     5.121,
+     4.149,
+     6.168
+    ],
+    "people with lower error": 0,
+    "wilcoxon p": 1.9073486328125e-06
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.341,
+    1.291,
+    1.4
+   ],
+   "joint angles": [
+    0.097,
+    -0.003,
+    0.214
+   ],
+   "straight hand": [
+    1.074,
+    1.063,
+    1.085
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    18.004,
+    17.17,
+    18.867
+   ],
+   "joint angles": [
+    9.778,
+    8.756,
+    10.866
+   ],
+   "straight hand": [
+    23.697,
+    22.648,
+    24.659
+   ]
+  }
+ }
+}

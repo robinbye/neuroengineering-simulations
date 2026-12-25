@@ -1,0 +1,204 @@
+{
+ "made up": [
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 0,
+   "regular": 0.3248,
+   "random": 0.08,
+   "apart, in spreads between people": 10.22
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 30.0,
+   "regular": 0.262,
+   "random": 0.1624,
+   "apart, in spreads between people": 4.59
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 50.0,
+   "regular": 0.2691,
+   "random": 0.2553,
+   "apart, in spreads between people": 0.93
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 0,
+   "regular": 0.2852,
+   "random": 0.0578,
+   "apart, in spreads between people": 11.08
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 30.0,
+   "regular": 0.1267,
+   "random": 0.0207,
+   "apart, in spreads between people": 4.86
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 50.0,
+   "regular": 0.0146,
+   "random": -0.0134,
+   "apart, in spreads between people": 1.86
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 0,
+   "regular": 0.171,
+   "random": 0.0178,
+   "apart, in spreads between people": 8.37
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 30.0,
+   "regular": 0.0123,
+   "random": -0.0274,
+   "apart, in spreads between people": 2.6
+  },
+  {
+   "target off by (cm)": 1.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 50.0,
+   "regular": -0.0342,
+   "random": -0.0397,
+   "apart, in spreads between people": 0.37
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 0,
+   "regular": 0.3472,
+   "random": 0.0766,
+   "apart, in spreads between people": 11.32
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 30.0,
+   "regular": 0.2881,
+   "random": 0.0859,
+   "apart, in spreads between people": 8.52
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0,
+   "muscle (ms)": 50.0,
+   "regular": 0.1847,
+   "random": 0.0608,
+   "apart, in spreads between people": 6.07
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 0,
+   "regular": 0.3435,
+   "random": 0.0754,
+   "apart, in spreads between people": 11.9
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 30.0,
+   "regular": 0.2772,
+   "random": 0.0802,
+   "apart, in spreads between people": 8.26
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 0.5,
+   "muscle (ms)": 50.0,
+   "regular": 0.1559,
+   "random": 0.0376,
+   "apart, in spreads between people": 5.86
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 0,
+   "regular": 0.3215,
+   "random": 0.0673,
+   "apart, in spreads between people": 11.42
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 30.0,
+   "regular": 0.2194,
+   "random": 0.0533,
+   "apart, in spreads between people": 6.99
+  },
+  {
+   "target off by (cm)": 3.0,
+   "wrong times (ms)": 1.0,
+   "muscle (ms)": 50.0,
+   "regular": 0.0798,
+   "random": 0.0023,
+   "apart, in spreads between people": 4.3
+  }
+ ],
+ "recordings": {
+  "people": 18,
+  "movements": 4169,
+  "peak": [
+   -0.061,
+   -0.072,
+   -0.051
+  ],
+  "each person": [
+   -0.079,
+   -0.062,
+   -0.074,
+   -0.088,
+   -0.081,
+   -0.041,
+   -0.016,
+   -0.104,
+   -0.052,
+   -0.043,
+   -0.075,
+   -0.061,
+   -0.037,
+   -0.052,
+   -0.092,
+   -0.068,
+   -0.04,
+   -0.039
+  ],
+  "correlation after each delay": {
+   "0 ms": 1.0,
+   "11 ms": 0.645,
+   "22 ms": 0.246,
+   "33 ms": 0.244,
+   "44 ms": 0.36,
+   "56 ms": 0.28,
+   "67 ms": 0.142,
+   "78 ms": 0.133,
+   "89 ms": 0.153,
+   "100 ms": 0.1,
+   "111 ms": 0.056,
+   "122 ms": 0.04,
+   "133 ms": 0.031,
+   "144 ms": 0.012,
+   "156 ms": -0.006,
+   "167 ms": -0.017,
+   "178 ms": -0.026,
+   "189 ms": -0.036,
+   "200 ms": -0.048,
+   "211 ms": -0.058,
+   "222 ms": -0.066,
+   "233 ms": -0.072,
+   "244 ms": -0.076,
+   "256 ms": -0.083,
+   "267 ms": -0.092
+  }
+ }
+}

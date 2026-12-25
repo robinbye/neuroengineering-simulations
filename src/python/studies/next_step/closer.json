@@ -1,0 +1,188 @@
+{
+ "recordings": {
+  "both: share of geodesic": [
+   0.948,
+   0.795,
+   1.116
+  ],
+  "both: error % of geodesic": [
+   25.609,
+   23.857,
+   27.291
+  ],
+  "both: share of straight hand": [
+   0.249,
+   0.123,
+   0.365
+  ],
+  "both: error % of straight hand": [
+   26.244,
+   24.324,
+   28.02
+  ],
+  "elbow: share of geodesic": [
+   0.961,
+   0.847,
+   1.082
+  ],
+  "elbow: error % of geodesic": [
+   22.025,
+   20.591,
+   23.42
+  ],
+  "elbow: share of straight hand": [
+   -0.182,
+   -0.273,
+   -0.097
+  ],
+  "elbow: error % of straight hand": [
+   24.356,
+   22.474,
+   26.22
+  ],
+  "wrist: share of geodesic": [
+   0.558,
+   0.202,
+   0.957
+  ],
+  "wrist: error % of geodesic": [
+   24.023,
+   22.117,
+   25.86
+  ],
+  "wrist: share of straight hand": [
+   0.566,
+   0.298,
+   0.812
+  ],
+  "wrist: error % of straight hand": [
+   23.954,
+   22.009,
+   25.781
+  ]
+ },
+ "made up: geodesic": {
+  "both: share of geodesic": [
+   1.085,
+   1.063,
+   1.105
+  ],
+  "both: error % of geodesic": [
+   7.757,
+   7.386,
+   8.185
+  ],
+  "both: share of straight hand": [
+   -0.005,
+   -0.015,
+   0.005
+  ],
+  "both: error % of straight hand": [
+   12.728,
+   12.018,
+   13.537
+  ],
+  "elbow: share of geodesic": [
+   1.0,
+   0.961,
+   1.034
+  ],
+  "elbow: error % of geodesic": [
+   7.15,
+   6.708,
+   7.638
+  ],
+  "elbow: share of straight hand": [
+   -0.144,
+   -0.175,
+   -0.113
+  ],
+  "elbow: error % of straight hand": [
+   13.514,
+   12.286,
+   14.816
+  ],
+  "wrist: share of geodesic": [
+   1.086,
+   1.051,
+   1.127
+  ],
+  "wrist: error % of geodesic": [
+   7.058,
+   6.696,
+   7.456
+  ],
+  "wrist: share of straight hand": [
+   0.001,
+   -0.025,
+   0.024
+  ],
+  "wrist: error % of straight hand": [
+   9.767,
+   9.415,
+   10.15
+  ]
+ },
+ "made up: straight hand": {
+  "both: share of geodesic": [
+   -0.0,
+   -0.023,
+   0.024
+  ],
+  "both: error % of geodesic": [
+   12.849,
+   12.055,
+   13.778
+  ],
+  "both: share of straight hand": [
+   1.074,
+   1.051,
+   1.097
+  ],
+  "both: error % of straight hand": [
+   7.779,
+   7.406,
+   8.203
+  ],
+  "elbow: share of geodesic": [
+   0.223,
+   0.126,
+   0.341
+  ],
+  "elbow: error % of geodesic": [
+   13.495,
+   12.038,
+   15.157
+  ],
+  "elbow: share of straight hand": [
+   0.427,
+   0.348,
+   0.497
+  ],
+  "elbow: error % of straight hand": [
+   7.167,
+   6.741,
+   7.661
+  ],
+  "wrist: share of geodesic": [
+   -0.046,
+   -0.089,
+   0.001
+  ],
+  "wrist: error % of geodesic": [
+   9.652,
+   9.332,
+   9.967
+  ],
+  "wrist: share of straight hand": [
+   1.153,
+   1.111,
+   1.192
+  ],
+  "wrist: error % of straight hand": [
+   7.074,
+   6.721,
+   7.458
+  ]
+ }
+}

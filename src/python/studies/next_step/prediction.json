@@ -1,0 +1,1644 @@
+{
+ "main": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    25.609,
+    23.857,
+    27.291
+   ],
+   "joint angles": [
+    34.464,
+    32.547,
+    36.372
+   ],
+   "constant turning": [
+    33.614,
+    31.507,
+    35.712
+   ],
+   "straight hand": [
+    26.244,
+    24.324,
+    28.02
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    21.318,
+    19.611,
+    23.048
+   ],
+   "joint angles": [
+    30.291,
+    28.206,
+    32.406
+   ],
+   "constant turning": [
+    29.523,
+    27.291,
+    31.766
+   ],
+   "straight hand": [
+    21.663,
+    19.973,
+    23.308
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.855,
+     -9.604,
+     -8.094
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -8.005,
+     -8.734,
+     -7.285
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.634,
+     -1.246,
+     -0.104
+    ],
+    "people with lower error": 12,
+    "wilcoxon p": 0.24548721313476562
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.248,
+    1.17,
+    1.329
+   ],
+   "joint angles": [
+    0.235,
+    0.09,
+    0.4
+   ],
+   "straight hand": [
+    0.924,
+    0.846,
+    1.0
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    17.307,
+    16.592,
+    18.077
+   ],
+   "joint angles": [
+    9.4,
+    8.402,
+    10.487
+   ],
+   "straight hand": [
+    22.706,
+    21.719,
+    23.666
+   ]
+  },
+  "each person": {
+   "1": {
+    "windows": 1957,
+    "left out": 0,
+    "error": {
+     "geodesic": 20.081009077291633,
+     "joint angles": 29.167380528152894,
+     "constant turning": 25.519994519820376,
+     "straight hand": 20.124935468508827
+    },
+    "median error": {
+     "geodesic": 15.178072033123918,
+     "joint angles": 23.776454800699124,
+     "constant turning": 20.84198660327732,
+     "straight hand": 15.200715158720318
+    },
+    "share of bend": {
+     "geodesic": 1.028204503431486,
+     "joint angles": 0.0001556800285450338,
+     "straight hand": 0.8430865392336205
+    },
+    "bend": {
+     "geodesic": 15.000967809726937,
+     "joint angles": 15.22000473438906,
+     "straight hand": 18.2980377087054
+    }
+   },
+   "2": {
+    "windows": 1256,
+    "left out": 0,
+    "error": {
+     "geodesic": 29.160021759872023,
+     "joint angles": 36.53321436117374,
+     "constant turning": 35.86150320911108,
+     "straight hand": 33.08917704419779
+    },
+    "median error": {
+     "geodesic": 22.11857574336124,
+     "joint angles": 30.13341588944768,
+     "constant turning": 29.481594559483877,
+     "straight hand": 24.071619086745795
+    },
+    "share of bend": {
+     "geodesic": 1.2526398851004612,
+     "joint angles": 0.02086099221828875,
+     "straight hand": 0.6486390178017462
+    },
+    "bend": {
+     "geodesic": 16.24079944173594,
+     "joint angles": 7.818458165926893,
+     "straight hand": 24.868378395247852
+    }
+   },
+   "3": {
+    "windows": 1662,
+    "left out": 0,
+    "error": {
+     "geodesic": 25.812488590353777,
+     "joint angles": 35.93115660755165,
+     "constant turning": 35.39251831664277,
+     "straight hand": 25.584762464092414
+    },
+    "median error": {
+     "geodesic": 20.99345268013673,
+     "joint angles": 31.092784758202207,
+     "constant turning": 30.350871887423004,
+     "straight hand": 21.196458559399673
+    },
+    "share of bend": {
+     "geodesic": 1.2374429498094306,
+     "joint angles": 0.27108845007463456,
+     "straight hand": 0.9982896993754338
+    },
+    "bend": {
+     "geodesic": 19.261358860481103,
+     "joint angles": 11.215011229079074,
+     "straight hand": 23.92214676540238
+    }
+   },
+   "4": {
+    "windows": 1275,
+    "left out": 0,
+    "error": {
+     "geodesic": 26.20175030010613,
+     "joint angles": 37.11869255908164,
+     "constant turning": 33.63427333131828,
+     "straight hand": 25.87716842763293
+    },
+    "median error": {
+     "geodesic": 21.806475550052582,
+     "joint angles": 33.02763331510844,
+     "constant turning": 30.125162108332486,
+     "straight hand": 21.622695977858726
+    },
+    "share of bend": {
+     "geodesic": 1.2488800490560763,
+     "joint angles": -0.2904938802501478,
+     "straight hand": 1.0155029475133097
+    },
+    "bend": {
+     "geodesic": 16.685379818994438,
+     "joint angles": 13.436140713927418,
+     "straight hand": 20.418218194272924
+    }
+   },
+   "5": {
+    "windows": 1549,
+    "left out": 0,
+    "error": {
+     "geodesic": 24.00047702779992,
+     "joint angles": 31.878770250779198,
+     "constant turning": 31.073225616415552,
+     "straight hand": 26.747395018713
+    },
+    "median error": {
+     "geodesic": 18.302267436223175,
+     "joint angles": 26.1683693892251,
+     "constant turning": 24.731305840170254,
+     "straight hand": 18.612975099914394
+    },
+    "share of bend": {
+     "geodesic": 1.1869484323260484,
+     "joint angles": 0.20752964516529665,
+     "straight hand": 0.7383596063532183
+    },
+    "bend": {
+     "geodesic": 16.138898127444612,
+     "joint angles": 10.026744553073426,
+     "straight hand": 22.75425654751453
+    }
+   },
+   "6": {
+    "windows": 1492,
+    "left out": 0,
+    "error": {
+     "geodesic": 21.020264843098804,
+     "joint angles": 27.89334718358677,
+     "constant turning": 27.752489736986192,
+     "straight hand": 21.218334155160623
+    },
+    "median error": {
+     "geodesic": 17.252102060297915,
+     "joint angles": 24.05488265762662,
+     "constant turning": 23.946031067129216,
+     "straight hand": 17.500063840482806
+    },
+    "share of bend": {
+     "geodesic": 1.1400538667459865,
+     "joint angles": 0.37434625977317865,
+     "straight hand": 0.8455921048405077
+    },
+    "bend": {
+     "geodesic": 15.708507649375136,
+     "joint angles": 6.5470315373233525,
+     "straight hand": 21.226988677229123
+    }
+   },
+   "7": {
+    "windows": 1672,
+    "left out": 0,
+    "error": {
+     "geodesic": 25.27435642766186,
+     "joint angles": 34.87468472693363,
+     "constant turning": 33.68110289338752,
+     "straight hand": 25.722156149057685
+    },
+    "median error": {
+     "geodesic": 20.813344838664687,
+     "joint angles": 29.877413655196595,
+     "constant turning": 29.018843675066808,
+     "straight hand": 20.85836146237417
+    },
+    "share of bend": {
+     "geodesic": 1.2188371601540742,
+     "joint angles": 0.0669310218362801,
+     "straight hand": 0.9935685365028726
+    },
+    "bend": {
+     "geodesic": 18.193441617150384,
+     "joint angles": 10.28207736852379,
+     "straight hand": 21.73652482254135
+    }
+   },
+   "8": {
+    "windows": 1370,
+    "left out": 0,
+    "error": {
+     "geodesic": 23.88742644454784,
+     "joint angles": 32.18762665435344,
+     "constant turning": 32.15897818606158,
+     "straight hand": 23.686445426740047
+    },
+    "median error": {
+     "geodesic": 20.207323145830873,
+     "joint angles": 28.30928331345952,
+     "constant turning": 28.334996929218896,
+     "straight hand": 20.422941676430963
+    },
+    "share of bend": {
+     "geodesic": 1.254393070899213,
+     "joint angles": 0.42056240455788896,
+     "straight hand": 0.9932418749185026
+    },
+    "bend": {
+     "geodesic": 17.08445176959403,
+     "joint angles": 8.161129717621023,
+     "straight hand": 21.475164003581956
+    }
+   },
+   "9": {
+    "windows": 1476,
+    "left out": 0,
+    "error": {
+     "geodesic": 28.96128748947058,
+     "joint angles": 38.852260932898744,
+     "constant turning": 37.914496868349175,
+     "straight hand": 28.82003259584765
+    },
+    "median error": {
+     "geodesic": 24.680309791002976,
+     "joint angles": 33.901323783333304,
+     "constant turning": 32.81416354898183,
+     "straight hand": 24.562098582600537
+    },
+    "share of bend": {
+     "geodesic": 1.571667892341976,
+     "joint angles": 0.08649480135113198,
+     "straight hand": 1.1413214734957764
+    },
+    "bend": {
+     "geodesic": 16.025210211172766,
+     "joint angles": 9.84890148897587,
+     "straight hand": 21.296004730948713
+    }
+   },
+   "10": {
+    "windows": 1256,
+    "left out": 0,
+    "error": {
+     "geodesic": 23.728478883478402,
+     "joint angles": 30.324250457283284,
+     "constant turning": 28.027761282360718,
+     "straight hand": 27.229803379726285
+    },
+    "median error": {
+     "geodesic": 16.976255522429863,
+     "joint angles": 24.479079452216737,
+     "constant turning": 22.712352437207116,
+     "straight hand": 20.600639741819876
+    },
+    "share of bend": {
+     "geodesic": 0.9563380333584646,
+     "joint angles": -0.1392098279384653,
+     "straight hand": 0.5255597951127089
+    },
+    "bend": {
+     "geodesic": 15.408091192997045,
+     "joint angles": 10.603125136982,
+     "straight hand": 27.088337556073018
+    }
+   },
+   "11": {
+    "windows": 1124,
+    "left out": 0,
+    "error": {
+     "geodesic": 24.692615535766585,
+     "joint angles": 33.97173719560229,
+     "constant turning": 33.34259291804458,
+     "straight hand": 24.32351057179578
+    },
+    "median error": {
+     "geodesic": 22.30533910753308,
+     "joint angles": 31.65006460650968,
+     "constant turning": 31.96485898808239,
+     "straight hand": 21.45958001124609
+    },
+    "share of bend": {
+     "geodesic": 1.2689250301302681,
+     "joint angles": 0.13456030666643526,
+     "straight hand": 0.9010408979369099
+    },
+    "bend": {
+     "geodesic": 17.574380539655913,
+     "joint angles": 7.97275944996849,
+     "straight hand": 24.650631407095222
+    }
+   },
+   "12": {
+    "windows": 2086,
+    "left out": 0,
+    "error": {
+     "geodesic": 29.582993569016576,
+     "joint angles": 37.05754249870644,
+     "constant turning": 37.05812168724482,
+     "straight hand": 30.64299545890034
+    },
+    "median error": {
+     "geodesic": 25.05224920188364,
+     "joint angles": 34.64314509099718,
+     "constant turning": 34.62180189058065,
+     "straight hand": 25.853698984541595
+    },
+    "share of bend": {
+     "geodesic": 1.0105796190772538,
+     "joint angles": 0.44130194645184195,
+     "straight hand": 0.8111938087081357
+    },
+    "bend": {
+     "geodesic": 21.609467825489123,
+     "joint angles": 7.852863391837928,
+     "straight hand": 25.402300140460866
+    }
+   },
+   "13": {
+    "windows": 1637,
+    "left out": 0,
+    "error": {
+     "geodesic": 31.05081483560402,
+     "joint angles": 40.83869290835432,
+     "constant turning": 41.364405488620896,
+     "straight hand": 30.594160516620633
+    },
+    "median error": {
+     "geodesic": 26.85566332234795,
+     "joint angles": 37.95426204623766,
+     "constant turning": 37.6264347032514,
+     "straight hand": 25.588256922118045
+    },
+    "share of bend": {
+     "geodesic": 1.5764886305178467,
+     "joint angles": 0.6571733989028339,
+     "straight hand": 1.215636587266698
+    },
+    "bend": {
+     "geodesic": 17.884442752523437,
+     "joint angles": 9.543639200187688,
+     "straight hand": 22.810697129672043
+    }
+   },
+   "14": {
+    "windows": 1333,
+    "left out": 0,
+    "error": {
+     "geodesic": 31.55663764471686,
+     "joint angles": 43.98723098600402,
+     "constant turning": 43.267931850664624,
+     "straight hand": 31.248629326926686
+    },
+    "median error": {
+     "geodesic": 29.854846737404078,
+     "joint angles": 41.73483364554447,
+     "constant turning": 40.843437293803824,
+     "straight hand": 30.002275013653502
+    },
+    "share of bend": {
+     "geodesic": 1.561025402785296,
+     "joint angles": 0.020952073831729447,
+     "straight hand": 1.2188128928678885
+    },
+    "bend": {
+     "geodesic": 19.428035371634426,
+     "joint angles": 8.728920981702535,
+     "straight hand": 24.172273551980524
+    }
+   },
+   "15": {
+    "windows": 1306,
+    "left out": 0,
+    "error": {
+     "geodesic": 24.954016770113927,
+     "joint angles": 34.73707531516273,
+     "constant turning": 34.51305602666493,
+     "straight hand": 25.799122398686176
+    },
+    "median error": {
+     "geodesic": 22.117593873601173,
+     "joint angles": 32.759475477652046,
+     "constant turning": 32.400066284398136,
+     "straight hand": 22.926208131969865
+    },
+    "share of bend": {
+     "geodesic": 1.5164646888576,
+     "joint angles": 0.2900648790804174,
+     "straight hand": 1.051739923404218
+    },
+    "bend": {
+     "geodesic": 16.181540668653962,
+     "joint angles": 6.626154429459661,
+     "straight hand": 21.68437227198522
+    }
+   },
+   "16": {
+    "windows": 1542,
+    "left out": 0,
+    "error": {
+     "geodesic": 32.467955105001664,
+     "joint angles": 38.82798673538575,
+     "constant turning": 40.01847798354389,
+     "straight hand": 32.64287503068736
+    },
+    "median error": {
+     "geodesic": 27.169634597145432,
+     "joint angles": 33.56278063406023,
+     "constant turning": 34.75268375505409,
+     "straight hand": 27.256500231667502
+    },
+    "share of bend": {
+     "geodesic": 1.2600777653459294,
+     "joint angles": 1.1969683915382605,
+     "straight hand": 0.9626286063997348
+    },
+    "bend": {
+     "geodesic": 18.233394896864617,
+     "joint angles": 8.037257315523139,
+     "straight hand": 23.14626589105096
+    }
+   },
+   "17": {
+    "windows": 1261,
+    "left out": 0,
+    "error": {
+     "geodesic": 15.935433602720467,
+     "joint angles": 25.390220661127987,
+     "constant turning": 24.30588236910326,
+     "straight hand": 15.255068972448935
+    },
+    "median error": {
+     "geodesic": 13.674260526173343,
+     "joint angles": 22.255795990058964,
+     "constant turning": 21.329443979730716,
+     "straight hand": 13.292050717603729
+    },
+    "share of bend": {
+     "geodesic": 1.3026926361043678,
+     "joint angles": -0.16270934889836763,
+     "straight hand": 1.039155127740104
+    },
+    "bend": {
+     "geodesic": 14.234748165152627,
+     "joint angles": 6.436331774756758,
+     "straight hand": 17.988511371550757
+    }
+   },
+   "18": {
+    "windows": 1563,
+    "left out": 0,
+    "error": {
+     "geodesic": 25.669044407570755,
+     "joint angles": 35.087056642482416,
+     "constant turning": 34.838993831982705,
+     "straight hand": 25.875478015886255
+    },
+    "median error": {
+     "geodesic": 21.522800251914347,
+     "joint angles": 30.87938032926522,
+     "constant turning": 30.460831371669585,
+     "straight hand": 21.49831209042722
+    },
+    "share of bend": {
+     "geodesic": 1.2611658066077278,
+     "joint angles": 0.3314199776271976,
+     "straight hand": 0.9472504294890028
+    },
+    "bend": {
+     "geodesic": 18.55619337383901,
+     "joint angles": 8.055366001254798,
+     "straight hand": 24.057584190560323
+    }
+   },
+   "19": {
+    "windows": 1205,
+    "left out": 0,
+    "error": {
+     "geodesic": 24.303850400136287,
+     "joint angles": 29.70011460121464,
+     "constant turning": 30.385188364074477,
+     "straight hand": 26.361870985294573
+    },
+    "median error": {
+     "geodesic": 19.697444511332712,
+     "joint angles": 25.42338213017566,
+     "constant turning": 26.32477295425707,
+     "straight hand": 20.932191504117938
+    },
+    "share of bend": {
+     "geodesic": 0.983954946285378,
+     "joint angles": 0.821731674115784,
+     "straight hand": 0.6900657868451514
+    },
+    "bend": {
+     "geodesic": 18.000752294794957,
+     "joint angles": 7.894300482245366,
+     "straight hand": 24.105587094447316
+    }
+   },
+   "20": {
+    "windows": 1512,
+    "left out": 0,
+    "error": {
+     "geodesic": 23.845210166307552,
+     "joint angles": 34.92883444917507,
+     "constant turning": 32.168327677401244,
+     "straight hand": 24.027879720275354
+    },
+    "median error": {
+     "geodesic": 19.791657524815818,
+     "joint angles": 30.138945100122207,
+     "constant turning": 27.7872285239667,
+     "straight hand": 19.81079636679318
+    },
+    "share of bend": {
+     "geodesic": 1.1305481725173203,
+     "joint angles": -0.05324470313366695,
+     "straight hand": 0.9086422321967177
+    },
+    "bend": {
+     "geodesic": 18.697278345884143,
+     "joint angles": 13.697440463716665,
+     "straight hand": 23.023547838743497
+    }
+   }
+  }
+ },
+ "50 ms": {
+  "people": 20,
+  "windows": 67077,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    18.587,
+    17.226,
+    19.923
+   ],
+   "joint angles": [
+    22.45,
+    21.022,
+    23.875
+   ],
+   "constant turning": [
+    21.9,
+    20.394,
+    23.382
+   ],
+   "straight hand": [
+    18.966,
+    17.573,
+    20.345
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    15.066,
+    13.86,
+    16.244
+   ],
+   "joint angles": [
+    18.694,
+    17.366,
+    19.995
+   ],
+   "constant turning": [
+    18.291,
+    16.923,
+    19.611
+   ],
+   "straight hand": [
+    15.319,
+    14.148,
+    16.449
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -3.863,
+     -4.226,
+     -3.5
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -3.314,
+     -3.662,
+     -2.984
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.379,
+     -0.685,
+     -0.122
+    ],
+    "people with lower error": 13,
+    "wilcoxon p": 0.023950576782226562
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.169,
+    1.107,
+    1.232
+   ],
+   "joint angles": [
+    0.177,
+    0.044,
+    0.33
+   ],
+   "straight hand": [
+    0.857,
+    0.789,
+    0.92
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    9.856,
+    9.353,
+    10.374
+   ],
+   "joint angles": [
+    5.573,
+    5.001,
+    6.169
+   ],
+   "straight hand": [
+    12.985,
+    12.303,
+    13.612
+   ]
+  }
+ },
+ "150 ms": {
+  "people": 20,
+  "windows": 16904,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    32.614,
+    30.443,
+    34.707
+   ],
+   "joint angles": [
+    44.907,
+    42.59,
+    47.209
+   ],
+   "constant turning": [
+    44.028,
+    41.485,
+    46.587
+   ],
+   "straight hand": [
+    33.091,
+    30.696,
+    35.299
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    27.27,
+    25.041,
+    29.509
+   ],
+   "joint angles": [
+    40.9,
+    38.174,
+    43.65
+   ],
+   "constant turning": [
+    39.877,
+    36.943,
+    42.858
+   ],
+   "straight hand": [
+    27.575,
+    25.338,
+    29.795
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -12.293,
+     -13.4,
+     -11.195
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -11.414,
+     -12.47,
+     -10.348
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.477,
+     -1.15,
+     0.13
+    ],
+    "people with lower error": 9,
+    "wilcoxon p": 0.6742229461669922
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.328,
+    1.229,
+    1.432
+   ],
+   "joint angles": [
+    0.276,
+    0.112,
+    0.46
+   ],
+   "straight hand": [
+    1.003,
+    0.911,
+    1.096
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    21.958,
+    21.22,
+    22.774
+   ],
+   "joint angles": [
+    11.667,
+    10.324,
+    13.201
+   ],
+   "straight hand": [
+    28.489,
+    27.444,
+    29.603
+   ]
+  }
+ },
+ "200 ms": {
+  "people": 20,
+  "windows": 11039,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    38.152,
+    35.501,
+    40.739
+   ],
+   "joint angles": [
+    52.551,
+    50.166,
+    54.875
+   ],
+   "constant turning": [
+    51.719,
+    49.034,
+    54.401
+   ],
+   "straight hand": [
+    38.668,
+    35.715,
+    41.395
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    32.29,
+    29.647,
+    34.945
+   ],
+   "joint angles": [
+    49.019,
+    46.093,
+    51.94
+   ],
+   "constant turning": [
+    47.982,
+    44.886,
+    51.107
+   ],
+   "straight hand": [
+    32.239,
+    29.618,
+    34.741
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -14.399,
+     -15.669,
+     -13.123
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -13.567,
+     -14.741,
+     -12.352
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.516,
+     -1.307,
+     0.207
+    ],
+    "people with lower error": 10,
+    "wilcoxon p": 0.5216732025146484
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.428,
+    1.311,
+    1.556
+   ],
+   "joint angles": [
+    0.269,
+    0.081,
+    0.482
+   ],
+   "straight hand": [
+    1.083,
+    0.979,
+    1.19
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    24.041,
+    23.233,
+    24.93
+   ],
+   "joint angles": [
+    12.756,
+    11.188,
+    14.61
+   ],
+   "straight hand": [
+    31.037,
+    29.854,
+    32.351
+   ]
+  }
+ },
+ "first half": {
+  "people": 20,
+  "windows": 16470,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    25.026,
+    23.235,
+    26.787
+   ],
+   "joint angles": [
+    33.935,
+    32.097,
+    35.775
+   ],
+   "constant turning": [
+    33.358,
+    31.255,
+    35.424
+   ],
+   "straight hand": [
+    25.988,
+    23.966,
+    27.929
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    20.251,
+    18.709,
+    21.782
+   ],
+   "joint angles": [
+    29.435,
+    27.469,
+    31.412
+   ],
+   "constant turning": [
+    29.094,
+    26.913,
+    31.198
+   ],
+   "straight hand": [
+    20.966,
+    19.369,
+    22.514
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.909,
+     -9.652,
+     -8.148
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -8.332,
+     -9.076,
+     -7.6
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.962,
+     -1.648,
+     -0.368
+    ],
+    "people with lower error": 16,
+    "wilcoxon p": 0.001689910888671875
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.264,
+    1.189,
+    1.341
+   ],
+   "joint angles": [
+    0.368,
+    0.198,
+    0.563
+   ],
+   "straight hand": [
+    0.919,
+    0.851,
+    0.983
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    17.265,
+    16.565,
+    17.967
+   ],
+   "joint angles": [
+    9.176,
+    8.197,
+    10.279
+   ],
+   "straight hand": [
+    22.763,
+    21.844,
+    23.612
+   ]
+  }
+ },
+ "second half": {
+  "people": 20,
+  "windows": 13064,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    26.793,
+    24.837,
+    28.67
+   ],
+   "joint angles": [
+    35.498,
+    33.198,
+    37.804
+   ],
+   "constant turning": [
+    34.067,
+    31.684,
+    36.491
+   ],
+   "straight hand": [
+    26.745,
+    24.827,
+    28.52
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    22.702,
+    20.68,
+    24.754
+   ],
+   "joint angles": [
+    31.432,
+    29.01,
+    33.931
+   ],
+   "constant turning": [
+    30.07,
+    27.537,
+    32.671
+   ],
+   "straight hand": [
+    22.561,
+    20.612,
+    24.543
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.705,
+     -9.688,
+     -7.723
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -7.274,
+     -8.112,
+     -6.468
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     0.048,
+     -0.43,
+     0.47
+    ],
+    "people with lower error": 6,
+    "wilcoxon p": 0.47490501403808594
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.222,
+    1.121,
+    1.328
+   ],
+   "joint angles": [
+    0.011,
+    -0.121,
+    0.144
+   ],
+   "straight hand": [
+    0.947,
+    0.841,
+    1.049
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    17.285,
+    16.43,
+    18.276
+   ],
+   "joint angles": [
+    9.747,
+    8.563,
+    11.011
+   ],
+   "straight hand": [
+    22.397,
+    21.064,
+    23.781
+   ]
+  }
+ },
+ "forearm 75 %": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    25.761,
+    24.007,
+    27.451
+   ],
+   "joint angles": [
+    34.464,
+    32.547,
+    36.372
+   ],
+   "constant turning": [
+    33.614,
+    31.507,
+    35.712
+   ],
+   "straight hand": [
+    26.244,
+    24.324,
+    28.02
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    21.466,
+    19.764,
+    23.19
+   ],
+   "joint angles": [
+    30.291,
+    28.206,
+    32.406
+   ],
+   "constant turning": [
+    29.523,
+    27.291,
+    31.766
+   ],
+   "straight hand": [
+    21.663,
+    19.973,
+    23.308
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.703,
+     -9.437,
+     -7.959
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -7.853,
+     -8.555,
+     -7.157
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.482,
+     -1.119,
+     0.071
+    ],
+    "people with lower error": 11,
+    "wilcoxon p": 0.5458755493164062
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.292,
+    1.21,
+    1.377
+   ],
+   "joint angles": [
+    0.235,
+    0.09,
+    0.4
+   ],
+   "straight hand": [
+    0.924,
+    0.846,
+    1.0
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    16.687,
+    15.967,
+    17.469
+   ],
+   "joint angles": [
+    9.4,
+    8.402,
+    10.487
+   ],
+   "straight hand": [
+    22.706,
+    21.719,
+    23.666
+   ]
+  }
+ },
+ "forearm 125 %": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    25.526,
+    23.767,
+    27.204
+   ],
+   "joint angles": [
+    34.464,
+    32.547,
+    36.372
+   ],
+   "constant turning": [
+    33.614,
+    31.507,
+    35.712
+   ],
+   "straight hand": [
+    26.244,
+    24.324,
+    28.02
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    21.218,
+    19.517,
+    22.928
+   ],
+   "joint angles": [
+    30.291,
+    28.206,
+    32.406
+   ],
+   "constant turning": [
+    29.523,
+    27.291,
+    31.766
+   ],
+   "straight hand": [
+    21.663,
+    19.973,
+    23.308
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.939,
+     -9.7,
+     -8.167
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -8.088,
+     -8.834,
+     -7.349
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.718,
+     -1.307,
+     -0.207
+    ],
+    "people with lower error": 13,
+    "wilcoxon p": 0.029575347900390625
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.218,
+    1.142,
+    1.296
+   ],
+   "joint angles": [
+    0.235,
+    0.09,
+    0.4
+   ],
+   "straight hand": [
+    0.924,
+    0.846,
+    1.0
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    17.752,
+    17.033,
+    18.515
+   ],
+   "joint angles": [
+    9.4,
+    8.402,
+    10.487
+   ],
+   "straight hand": [
+    22.706,
+    21.719,
+    23.666
+   ]
+  }
+ },
+ "other joint angles": {
+  "people": 20,
+  "windows": 29534,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    25.609,
+    23.857,
+    27.291
+   ],
+   "joint angles": [
+    33.625,
+    31.328,
+    35.859
+   ],
+   "constant turning": [
+    33.614,
+    31.507,
+    35.712
+   ],
+   "straight hand": [
+    26.244,
+    24.324,
+    28.02
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    21.318,
+    19.611,
+    23.048
+   ],
+   "joint angles": [
+    29.041,
+    26.644,
+    31.422
+   ],
+   "constant turning": [
+    29.523,
+    27.291,
+    31.766
+   ],
+   "straight hand": [
+    21.663,
+    19.973,
+    23.308
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -8.015,
+     -8.918,
+     -7.156
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -8.005,
+     -8.734,
+     -7.285
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -0.634,
+     -1.246,
+     -0.104
+    ],
+    "people with lower error": 12,
+    "wilcoxon p": 0.24548721313476562
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.248,
+    1.17,
+    1.329
+   ],
+   "joint angles": [
+    0.586,
+    0.471,
+    0.708
+   ],
+   "straight hand": [
+    0.924,
+    0.846,
+    1.0
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    17.307,
+    16.592,
+    18.077
+   ],
+   "joint angles": [
+    12.525,
+    10.723,
+    14.436
+   ],
+   "straight hand": [
+    22.706,
+    21.719,
+    23.666
+   ]
+  }
+ },
+ "trunk as frame": {
+  "people": 20,
+  "windows": 28829,
+  "left out": 0,
+  "error %": {
+   "geodesic": [
+    27.725,
+    25.703,
+    29.667
+   ],
+   "joint angles": [
+    35.4,
+    33.324,
+    37.434
+   ],
+   "constant turning": [
+    34.708,
+    32.499,
+    36.895
+   ],
+   "straight hand": [
+    28.769,
+    26.547,
+    30.822
+   ]
+  },
+  "median error %": {
+   "geodesic": [
+    23.394,
+    21.427,
+    25.325
+   ],
+   "joint angles": [
+    31.13,
+    28.994,
+    33.279
+   ],
+   "constant turning": [
+    30.364,
+    28.09,
+    32.631
+   ],
+   "straight hand": [
+    24.103,
+    22.151,
+    25.973
+   ]
+  },
+  "geodesic minus": {
+   "joint angles": {
+    "interval": [
+     -7.675,
+     -8.367,
+     -6.994
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "constant turning": {
+    "interval": [
+     -6.983,
+     -7.646,
+     -6.335
+    ],
+    "people with lower error": 20,
+    "wilcoxon p": 1.9073486328125e-06
+   },
+   "straight hand": {
+    "interval": [
+     -1.044,
+     -1.652,
+     -0.512
+    ],
+    "people with lower error": 17,
+    "wilcoxon p": 4.76837158203125e-05
+   }
+  },
+  "share of bend": {
+   "geodesic": [
+    1.216,
+    1.145,
+    1.288
+   ],
+   "joint angles": [
+    0.251,
+    0.09,
+    0.428
+   ],
+   "straight hand": [
+    0.87,
+    0.799,
+    0.934
+   ]
+  },
+  "size of bend %": {
+   "geodesic": [
+    16.905,
+    16.262,
+    17.585
+   ],
+   "joint angles": [
+    8.79,
+    7.86,
+    9.827
+   ],
+   "straight hand": [
+    22.476,
+    21.513,
+    23.447
+   ]
+  }
+ }
+}

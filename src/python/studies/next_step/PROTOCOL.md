@@ -74,3 +74,20 @@ Ordinary tremor of 8 to 12 Hz does not give this, since its square repeats twice
 a new random error of 1 or 3 cm each time, sampled at 90 per second, with 0.5 or 1 mm of noise. The same with
 intervals drawn at random between 50 and 150 ms. If the measure cannot tell the two apart, the recordings
 are not tested, and the answer is that these data cannot decide.
+
+## Changes after the rules were fixed
+
+**Reached targets.** The count of reached targets goes up on a target's last sample in one phase but earlier in the
+other. The first version of the reader missed the second case and dropped that phase. Corrected before any
+model was run.
+
+**Timing on the trackers' own samples.** An even grid of 100 samples per second beats with 90 samples per second every
+100 ms, which looks like the rhythm that is searched for. The made-up movements showed this before the recordings
+were looked at.
+
+**The made-up movements for timing** also got the smoothing of slow muscles, the noise measured while the arm was still
+(0.04 mm), and errors in the time stamps, which matter more. In most of these cases the measure can tell regular
+from random plans, but not in all. The rules ask for yes or no. The recordings were tested, and only a rhythm that
+is found would count: finding none is no proof against it.
+
+**A closer look** at the geodesic against the straight hand (`closer.py`) was added after the main result was known.
