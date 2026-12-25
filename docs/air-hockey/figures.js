@@ -420,6 +420,11 @@ const Figures = (() => {
       stroke(still, speeds.map((v, i) => [x(i * step), y(v)]), "#12704a", 2.6 * ratio);
       stroke(still, [[x(end), top], [x(end), height - bottom]], PUCK, 1.6 * ratio);
       still.restore();
+      for (const from of starts.filter((t) => t < end)) {
+        const place = [x(from), y(speeds[Math.round(from / step)] ?? 0)];
+        dot(still, place, 5 * ratio, "#12704a");
+        dot(still, place, 3 * ratio, "#fff");
+      }
     });
     if (now > period) return;
     stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
