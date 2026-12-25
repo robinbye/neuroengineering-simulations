@@ -310,3 +310,62 @@ def test_desktop_program_moves_as_the_page_does(tmp_path):
     subprocess.run([COMPILER, "-std=c++20", f"-I{MOTION}", source, MOTION / "motion.cpp", "-o", program], check=True)
     printed = subprocess.run([program], capture_output=True, text=True, check=True).stdout
     np.testing.assert_allclose(np.array(printed.split(), float), run(PAGE_MOTION), rtol=0, atol=1e-8)
+
+
+PRINT_CATCH = """
+#include "ball.hpp"
+#include <cstdio>
+using namespace motion;
+template<class P> void show(const P& p) { for (double v : p) std::printf("%.17g\\n", v); }
+int main() {
+    for (const auto name : {Throw::Lob, Throw::Fast, Throw::Eyes, Throw::Past})
+        for (double t = 0; t < 1.5; t += 0.21) {
+            const Ball now = ball(name, t);
+            show(now.position); show(now.velocity); show(seemingAcceleration(now.position, now.velocity, {0, 0, -gravity}));
+        }
+    const std::array<Attempt, 7> attempts{{
+        {Throw::High}, {Throw::Low, Foresees::Real, true, 0.11}, {Throw::Eyes, Foresees::Real, true, 0.0335, 0.01, 3},
+        {Throw::Chest, Foresees::Real, false, 0.0335, 0.01, 2}, {Throw::Wide, Foresees::Straight}, {Throw::High, Foresees::Looks},
+        {Throw::Wide, Foresees::Real, true, 0.0335, 0.02, 5}}};
+    for (const auto& choices : attempts) {
+        const Catch c(choices);
+        show(Vec4{double(c.plans.size()), c.caught.value_or(-1), c.end, c.closest});
+        for (const auto& p : c.plans) { show(Vec3{p.from, p.time, p.swivel}); show(c.belief(p, p.from + 0.1)); }
+        for (double t = 0.0005; t < c.duration; t += 0.05) {
+            const auto [elbow, hand] = joints(c.arm(t));
+            show(elbow); show(hand); show(c.palm(t)); show(c.ball(t).position);
+        }
+    }
+}
+"""
+
+PAGE_CATCH = """(() => {
+  const out = [];
+  for (const name of ["lob", "fast", "eyes", "past"]) for (let t = 0; t < 1.5; t += 0.21) {
+    const { position, velocity } = F.ball(name, t);
+    out.push(position, velocity, F.seemingAcceleration(position, velocity, [0, 0, -F.GRAVITY]));
+  }
+  const attempts = [
+    ["high", {}], ["low", { radius: 0.11 }], ["eyes", { error: 0.01, seed: 3 }], ["chest", { corrects: false, error: 0.01, seed: 2 }],
+    ["wide", { expects: "straight" }], ["high", { expects: "looks" }], ["wide", { error: 0.02, seed: 5 }],
+  ];
+  for (const [name, choices] of attempts) {
+    const c = C.attempt(name, choices);
+    out.push([c.plans.length, c.caught ?? -1, c.end, c.closest.gap]);
+    for (const p of c.plans) out.push([p.from, p.time, p.swivel], c.belief(p, p.from + 0.1));
+    for (let t = 0.0005; t < c.duration; t += 0.05) {
+      const { elbow, hand } = S.joints(c.arm(t));
+      out.push(elbow, hand, c.palm(t), c.ball(t).position);
+    }
+  }
+  return out.flat();
+})()"""
+
+
+@pytest.mark.skipif(COMPILER is None, reason="needs a C++ compiler")
+def test_desktop_program_catches_as_the_page_does(tmp_path):
+    source, program = tmp_path / "print_catch.cpp", tmp_path / "print_catch"
+    source.write_text(PRINT_CATCH)
+    subprocess.run([COMPILER, "-std=c++20", "-O1", f"-I{MOTION}", source, MOTION / "motion.cpp", MOTION / "ball.cpp", "-o", program], check=True)
+    printed = subprocess.run([program], capture_output=True, text=True, check=True).stdout
+    np.testing.assert_allclose(np.array(printed.split(), float), run(PAGE_CATCH), rtol=0, atol=1e-5)

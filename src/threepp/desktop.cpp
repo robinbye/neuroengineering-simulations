@@ -1,6 +1,7 @@
 // The air hockey scene as a program with its own window: the room on the left,
 // and what the observer sees on the right. It does the same as the first two
 // pictures of docs/air-hockey, whose page.js has the same steps.
+#include "ball.hpp"
 #include "motion.hpp"
 #include "pictures.hpp"
 #include "room.hpp"
@@ -64,7 +65,13 @@ namespace {
                         Figure6,
                         Figure7 };
 
-    /// What one setup remembers while the other one is shown.
+    /// Watching the puck, hitting it, watching a ball, or catching it.
+    enum class Mode { Watch,
+                      Hit,
+                      Ball,
+                      Catch };
+
+    /// What one setup remembers while another one is shown.
     struct Setup {
         double tableScale;
         Curves curves;
@@ -72,12 +79,19 @@ namespace {
         float zoom = 1;
     };
 
+    struct NamedThrow {
+        motion::Throw name;
+        const char* words;
+    };
+    constexpr std::array<NamedThrow, 4> watchThrows{{{motion::Throw::Lob, "high, to the hand"}, {motion::Throw::Fast, "fast, to the hand"}, {motion::Throw::Eyes, "at 45 degrees, towards the eyes"}, {motion::Throw::Past, "past the head"}}};
+    constexpr std::array<NamedThrow, 5> catchThrows{{{motion::Throw::High, "high, over the shoulder"}, {motion::Throw::Chest, "fast, at the chest"}, {motion::Throw::Eyes, "at the eyes"}, {motion::Throw::Wide, "to the right"}, {motion::Throw::Low, "low, to the left"}}};
+    constexpr std::array<double, 4> sightErrors{0, 0.005, 0.01, 0.02};// shares of the distance
+
     class Program {
     public:
         explicit Program(Canvas& canvas)
             : canvas_(canvas), renderer_(canvas), room_(renderer_, floorboards(1024), playingField(1024)) {
             writeLabels();
-            room_.setArrow(Room::Gravity, std::nullopt);// for the ball, which only the page has
             arrange();
             listen();
         }
@@ -116,10 +130,20 @@ namespace {
             draw();
         }
 
-        // --- The two setups: how the puck moves ---
+        // --- The four setups: how the puck and the ball move ---
 
-        Setup& setup() { return hitting_ ? hit_ : watch_; }
-        [[nodiscard]] double period() const { return game_ ? game_->duration : motion::period(path_, size_); }
+        Setup& setup() { return setups_[static_cast<std::size_t>(mode_)]; }
+        [[nodiscard]] bool throwing() const { return mode_ == Mode::Ball || mode_ == Mode::Catch; }
+        [[nodiscard]] motion::Throw thrown() const { return mode_ == Mode::Catch ? catchThrows[catchThrow_].name : watchThrows[watchThrow_].name; }
+        [[nodiscard]] double ballRadius() const { return football_ ? 0.11 : 0.0335; }
+        [[nodiscard]] double period() const {
+            if (catching_) return catching_->duration + 0.2;
+            if (mode_ == Mode::Ball) return motion::flightTime(thrown()) + 0.5;
+            return game_ ? game_->duration : motion::period(path_, size_);
+        }
+        /// When the ball's flight ends.
+        [[nodiscard]] double flightEnd() const { return catching_ ? catching_->end : motion::flightTime(thrown()); }
+        [[nodiscard]] motion::Ball ballAt(double t) const { return catching_ ? catching_->ball(t) : motion::ball(thrown(), t); }
         [[nodiscard]] Vec3 centre() const { return game_ ? motion::playerTableCentre(size_) : motion::tableCentre(eyeHeight_, size_); }
 
         [[nodiscard]] motion::Puck puckAt(double t) const {
@@ -134,19 +158,33 @@ namespace {
         void arrange() {
             size_ = motion::table(setup().tableScale);
             game_.reset();
-            if (hitting_) game_.emplace(size_, expects_);
+            catching_.reset();
+            if (mode_ == Mode::Hit) game_.emplace(size_, expects_);
+            if (mode_ == Mode::Catch) catching_.emplace(motion::Attempt{thrown(), foresees_, corrects_, ballRadius(), sightErrors[sight_], seed_});
             time_ = std::fmod(time_, period());
             held_.reset();
-            const double eyes = hitting_ ? motion::playerEyeHeight : eyeHeight_;
+            const ArmSize arm{static_cast<float>(motion::upperArm), static_cast<float>(motion::forearm), static_cast<float>(motion::armHeight)};
+            if (throwing()) {
+                // The floor between the observer and the machine, in the form of a table.
+                const double eyes = motion::ballEyeHeight - 0.8;
+                room_.arrange(static_cast<float>(eyes), {2, 1.5f, 3, 0.8f}, {0, 2.6f, static_cast<float>(-eyes)}, mode_ == Mode::Catch ? Room::Catching : Room::Throwing, arm);
+                room_.placeMachine(vector(motion::mouth), vector(motion::launch(thrown())), static_cast<float>(ballRadius()));
+                return;
+            }
+            const double eyes = game_ ? motion::playerEyeHeight : eyeHeight_;
             room_.arrange(static_cast<float>(eyes),
                           {static_cast<float>(size_.scale), static_cast<float>(size_.halfWidth), static_cast<float>(size_.halfLength), static_cast<float>(size_.height)},
-                          vector(centre()), hitting_ ? Room::Playing : Room::Watching,
-                          {static_cast<float>(motion::upperArm), static_cast<float>(motion::forearm), static_cast<float>(motion::armHeight)});
+                          vector(centre()), game_ ? Room::Playing : Room::Watching, arm);
         }
 
-        void choose(bool hitting) {
-            if (hitting == hitting_) return;
-            hitting_ = hitting;
+        void choose(Mode mode) {
+            if (mode == mode_) return;
+            mode_ = mode;
+            restart();
+        }
+
+        /// From the beginning, after a change of what happens.
+        void restart() {
             time_ = 0;
             arrange();
         }
@@ -188,10 +226,31 @@ namespace {
             room_.setFanDots(dots.values.data(), static_cast<int>(dots.values.size() / 4));
         }
 
+        /// The ball's real path ahead. The other one would look straight and steady, or,
+        /// for the player who catches, it is where the player expects the ball to go.
+        void ballPaths(Numbers& real, Numbers& steady, Numbers& realDots, Numbers& steadyDots) const {
+            const double left = flightEnd() - time_;
+            const auto [point, velocity] = ballAt(time_);
+            const auto* plan = catching_ ? catching_->planAt(time_) : nullptr;
+            const double until = catching_ ? (plan ? plan->from + plan->time - time_ : 0) : left;
+            const auto other = [&](double t) { return catching_ ? catching_->belief(*plan, time_ + t) : motion::geodesic(point, velocity, t); };
+            std::vector<Vec3> course, curve;
+            for (int i = 0; i <= 40; i++) {
+                course.push_back(ballAt(time_ + left * i / 40).position);
+                if (until > 0) curve.push_back(other(until * i / 40));
+            }
+            real.curve(course);
+            steady.curve(curve);
+            for (double t = 0.05; t <= left; t += 0.05) realDots.add(ballAt(time_ + t).position);
+            for (double t = 0.05; t <= until; t += 0.05) steadyDots.add(other(t));
+        }
+
         /// The puck's real path ahead, and the one that would look straight and steady.
         void updatePaths(const Vec3& point, const Vec3& velocity) {
             Numbers real, steady, realDots, steadyDots;
-            if (paths_ && motion::norm(velocity) > 1e-9) {
+            if (throwing()) {
+                if (paths_ && time_ < flightEnd()) ballPaths(real, steady, realDots, steadyDots);
+            } else if (paths_ && motion::norm(velocity) > 1e-9) {
                 // Drawn just above the table, moved along the line of sight so that it looks the same.
                 const auto straight = [&](double t) { return motion::scale(motion::add(point, motion::scale(velocity, t)), 0.985); };
                 const auto seen = [&](double t) { return motion::scale(motion::geodesic(point, velocity, t), 0.985); };
@@ -214,6 +273,7 @@ namespace {
         void updateArm() {
             Numbers reach;
             std::optional<Vector3> spot;
+            if (catching_) return updateCatcher();
             if (game_) {
                 const auto& round = game_->roundAt(time_);
                 const double t = time_ - round.from;
@@ -233,18 +293,57 @@ namespace {
             room_.markSpot(spot, static_cast<float>(size_.puckRadius * 1.15));
         }
 
+        /// The arm that catches, and where the hand and the ball are expected to meet.
+        void updateCatcher() {
+            const auto inScene = [](const Vec3& p) { return motion::add(p, motion::shoulderPlace); };
+            const auto [elbow, hand] = motion::joints(catching_->arm(time_));
+            const double closed = catching_->caught ? std::clamp((time_ - *catching_->caught) / 0.08, 0., 1.) : 0;
+            room_.poseCatch(vector(motion::shoulderPlace), vector(inScene(elbow)), vector(inScene(hand)), vector(catching_->palm(time_)),
+                            static_cast<float>(closed * (football_ ? 0.35 : 1)));
+            Numbers reach;
+            std::optional<Vector3> spot;
+            Vec3 facing{0, 0, 1};
+            if (const auto* plan = catching_->planAt(time_)) {
+                std::vector<Vec3> way;
+                for (int i = 0; i <= 32; i++) way.push_back(inScene(motion::joints(motion::along(*plan, plan->time * i / 32)).hand));
+                reach.curve(way);
+                spot = vector(plan->ball.position);
+                facing = motion::scale(plan->ball.velocity, 1 / motion::norm(plan->ball.velocity));
+            }
+            room_.setLine(Room::Reach, reach.values.data(), reach.segments());
+            room_.markSpot(spot, static_cast<float>(std::max(0.05, 1.3 * ballRadius())), vector(facing));
+        }
+
+        /// The accelerations. With the puck, the arrow's length is the perceived size of the
+        /// seeming one, scaled to fit. The ball's are 6 cm for each m/s^2, but at most 1.5 m.
+        void updateArrows(const Vec3& point, const Vec3& velocity) {
+            const Vec3 pull{0, 0, throwing() ? -motion::gravity : 0};
+            const Vec3 seeming = motion::seemingAcceleration(point, velocity, pull);
+            const bool shown = arrow_ && !game_ && !catching_ && motion::norm(velocity) > 0;
+            const auto arrow = [&](const Vec3& a) {
+                return std::optional(vector(motion::scale(a, throwing() ? std::min(0.06, 1.5 / motion::norm(a)) : 0.13 / motion::norm(point))));
+            };
+            room_.setArrow(Room::Seeming, shown && motion::norm(seeming) > 0.05 ? arrow(seeming) : std::nullopt);
+            room_.setArrow(Room::Gravity, shown && throwing() ? arrow(pull) : std::nullopt);
+        }
+
         // --- Drawing ---
 
         [[nodiscard]] int outsideWidth() const { return static_cast<int>(static_cast<float>(canvas_.size().width()) * outsideShare); }
+
+        /// The puck or the ball, from the eyes.
+        [[nodiscard]] motion::Ball nowSeen() const {
+            if (throwing()) return ballAt(time_);
+            const auto [position, along] = puckAt(time_);
+            return {onTable(position), {along[0], along[1], 0}};
+        }
 
         void draw() {
             const auto window = canvas_.size();
             const int width = window.width(), height = window.height(), left = outsideWidth();
             if (left < 10 || height < 10) return;// minimised
-            const auto [position, along] = puckAt(time_);
-            const Vec3 point = onTable(position), velocity{along[0], along[1], 0};
+            const auto [point, velocity] = nowSeen();
             const double r = motion::norm(point);
-            const Vec3 seeming = motion::illusoryAcceleration(point, velocity);
 
             room_.movePuck(vector(point));
             const Numbers gaze{{0, 0, 0, static_cast<float>(point[0]), static_cast<float>(point[1]), static_cast<float>(point[2])}};
@@ -252,8 +351,7 @@ namespace {
             updateFan(point);
             updatePaths(point, velocity);
             updateArm();
-            // The arrow's length is the perceived size of the seeming acceleration, scaled to fit.
-            room_.setArrow(Room::Seeming, !game_ && arrow_ && motion::norm(seeming) > 0 ? std::optional(vector(motion::scale(seeming, 0.13 / r))) : std::nullopt);
+            updateArrows(point, velocity);
 
             aim(left, height);
             const float thickness = canvas_.contentScale();
@@ -261,7 +359,7 @@ namespace {
             room_.aim(Room::Eye, {0, 0, 0}, vector(point));
             room_.draw(Room::Eye, width - left, height, thickness, left);
 
-            updateLabels(r, along != Vec2{0, 0}, left, height, vector(motion::scale(point, 0.5)));
+            updateLabels(r, velocity != Vec3{0, 0, 0}, left, height, vector(motion::scale(point, 0.5)));
             renderer_.autoClear = false;
             renderer_.setViewport(0, 0, left, height);
             renderer_.setScissor(0, 0, left, height);
@@ -275,9 +373,10 @@ namespace {
         void aim(int width, int height) {
             const auto& [scale, curves, azimuth, elevation, zoom] = setup();
             const auto s = static_cast<float>(scale);
-            const Vector3 middle = hitting_ ? Vector3(0.05f, 0.62f * s, -0.3f) : Vector3(0, 0.75f * s, -0.35f);
+            const Vector3 middle = std::array{Vector3(0, 0.75f * s, -0.35f), Vector3(0.05f, 0.62f * s, -0.3f), Vector3(0, 2.8f, -0.15f), Vector3(0.05f, 0.6f, -0.45f)}[static_cast<std::size_t>(mode_)];
+            const float away = std::array{3.1f + 2.6f * s, 1.5f + 2.7f * s, 10.5f, 4.9f}[static_cast<std::size_t>(mode_)];
             const float narrow = std::max(1.f, 1.25f * static_cast<float>(height) / static_cast<float>(width));
-            const float distance = (hitting_ ? 1.5f + 2.7f * s : 3.1f + 2.6f * s) * narrow / zoom;
+            const float distance = away * narrow / zoom;
             const float a = math::degToRad(azimuth), e = math::degToRad(elevation);
             room_.aim(Room::Outside, middle + Vector3(std::cos(e) * std::cos(a), std::cos(e) * std::sin(a), std::sin(e)) * distance, middle);
         }
@@ -346,17 +445,28 @@ namespace {
 
         void updateLabels(double r, bool moving, int width, int height, const Vector3& halfway) {
             const std::string speed = slowness[slow_] == 1 ? "real time" : text("%d times slower", slowness[slow_]);
-            write(*status_, text("%s, table %.1f m, %s", hitting_ ? "Hit the puck" : "Watch the puck", 2 * size_.halfLength, playing_ ? speed.c_str() : "paused"));
+            const char* name = std::array{"Watch the puck", "Hit the puck", "Watch a ball", "Catch the ball"}[static_cast<std::size_t>(mode_)];
+            const char* pace = playing_ ? speed.c_str() : "paused";
+            write(*status_, throwing() ? text("%s, %s", name, pace) : text("%s, table %.1f m, %s", name, 2 * size_.halfLength, pace));
             write(*seen_, text(moving ? "%.2f times the size and speed at 1.5 m" : "%.2f times the size at 1.5 m", 1.5 / r));
-            verdict_->visible = hitting_;
-            if (hitting_) write(*verdict_, verdict());
+            verdict_->visible = game_ || catching_;
+            if (verdict_->visible) write(*verdict_, catching_ ? catchVerdict() : verdict());
             showHelp();
 
             fitShades();
 
+            distance_->visible = !catching_ || time_ < catching_->end;
             write(*distance_, text("%.2f m", r));
             const auto place = room_.onScreen(halfway);
             distance_->position.set(std::round((place.x + 1) / 2 * static_cast<float>(width) + 8), std::round((place.y + 1) / 2 * static_cast<float>(height) + 24), 0);
+        }
+
+        [[nodiscard]] std::string catchVerdict() const {
+            if (time_ > catching_->end) {
+                if (catching_->caught) return "Caught!";
+                return text("Missed. The hand was %.0f cm from the right place when it was nearest.", std::max(1., std::round(100 * catching_->closest)));
+            }
+            return catching_->planAt(time_) ? "The hand moves to where the player expects the ball." : "The player watches the ball.";
         }
 
         [[nodiscard]] std::string verdict() const {
@@ -374,19 +484,46 @@ namespace {
             const auto yes = [](bool on) { return on ? "on" : "off"; };
             const char* curves = setup().curves == Curves::None ? "none" : setup().curves == Curves::Figure6 ? "Figure 6" : "Figure 7";
             const char* path = path_ == motion::Path::Bank ? "bank shots" : path_ == motion::Path::Towards ? "towards and away" : "from side to side";
-            const std::array<std::string, 7> lines{
-                    "Red: where the puck will go. Yellow: how it would have to move to look steady.",
-                    "1  Watch the puck    2  Hit the puck    Space  Pause    Comma, Full stop  Slower, faster",
-                    text("T  Larger table    C  Light curves: %s    Y  Paths ahead: %s", curves, yes(paths_)),
-                    hitting_ ? text("E  The player expects the puck to %s", expects_ == motion::Expects::Real ? "move as it really does" : "go on as it looks right now")
-                             : text("P  Puck: %s    A  Green arrow, seeming acceleration: %s", path, yes(arrow_)),
-                    hitting_ ? "Left, Right  Step in time"
-                             : text("Up, Down  Eyes %.0f cm above the table    Left, Right  Step in time", 100 * eyeHeight_),
-                    hitting_ ? "Mouse: drag to turn, wheel to zoom" : "Mouse: drag the puck to move it, drag beside it to turn, wheel to zoom",
-                    "F  Full screen    H  Hide this help    Esc  Quit"};
+            const std::string light = text("C  Light curves: %s    Y  Paths ahead: %s", curves, yes(paths_));
+            const std::string ball = text("B  Throw: %s    O  Ball: %s", mode_ == Mode::Catch ? catchThrows[catchThrow_].words : watchThrows[watchThrow_].words, football_ ? "football" : "tennis ball");
+            const std::string turn = "Left, Right  Step in time    Mouse: drag to turn, wheel to zoom";
+            const std::string yellow = catching_ ? "where the player expects it to go." : "how it would have to move to look steady.";
+
+            std::vector<std::string> lines{
+                    text("Red: where the %s will go. Yellow: ", throwing() ? "ball" : "puck") + yellow,
+                    "1  Watch the puck    2  Hit the puck    3  Watch a ball    4  Catch the ball",
+                    "Space  Pause    Comma, Full stop  Slower, faster",
+            };
+            if (throwing()) {
+                lines.push_back(light);
+                lines.push_back(ball);
+            } else {
+                lines.push_back("T  Larger table    " + light);
+            }
+            switch (mode_) {
+                case Mode::Watch:
+                    lines.push_back(text("P  Puck: %s    A  Green arrow, seeming acceleration: %s", path, yes(arrow_)));
+                    lines.push_back(text("Up, Down  Eyes %.0f cm above the table    Left, Right  Step in time", 100 * eyeHeight_));
+                    lines.emplace_back("Mouse: drag the puck to move it, drag beside it to turn, wheel to zoom");
+                    break;
+                case Mode::Hit:
+                    lines.push_back(text("E  The player expects the puck to %s", expects_ == motion::Expects::Real ? "move as it really does" : "go on as it looks right now"));
+                    lines.push_back(turn);
+                    break;
+                case Mode::Ball:
+                    lines.push_back(text("A  Arrows, blue for gravity and green for the seeming acceleration: %s", yes(arrow_)));
+                    lines.push_back(turn);
+                    break;
+                case Mode::Catch:
+                    lines.push_back(text("E  The player expects the ball to %s", std::array{"fall as it really does", "fly straight on, without gravity", "move steadily, as it looks right now"}[static_cast<std::size_t>(foresees_)]));
+                    lines.push_back(text("S  Error in what is seen: %.1f %%    K  Corrections every 0.1 s: %s    R  Throw again", 100 * sightErrors[sight_], yes(corrects_)));
+                    lines.push_back(turn);
+                    break;
+            }
+            lines.emplace_back("F  Full screen    H  Hide this help    Esc  Quit");
             for (std::size_t i = 0; i < help_.size(); i++) {
-                help_[i]->visible = showHelp_;
-                if (showHelp_) write(*help_[i], lines[i]);
+                help_[i]->visible = showHelp_ && i < lines.size();
+                if (help_[i]->visible) write(*help_[i], lines[i]);
             }
         }
 
@@ -441,7 +578,7 @@ namespace {
         }
 
         [[nodiscard]] bool nearPuck(const Vector2& at) const {
-            if (hitting_) return false;
+            if (mode_ != Mode::Watch) return false;
             const auto puck = room_.onScreen(vector(onTable(puckAt(time_).position))), mouse = inView(at);
             const float x = (puck.x - mouse.x) * static_cast<float>(outsideWidth()) / 2;
             const float y = (puck.y - mouse.y) * static_cast<float>(canvas_.size().height()) / 2;
@@ -474,15 +611,17 @@ namespace {
                 case Key::RIGHT: return step(0.02);
                 case Key::UP:
                 case Key::DOWN:
-                    if (hitting_) return;
+                    if (mode_ != Mode::Watch) return;
                     eyeHeight_ = std::clamp(eyeHeight_ + (key == Key::UP ? 0.05 : -0.05), 0., 0.9);
                     return arrange();
                 default: break;
             }
             if (repeated) return;
             switch (key) {
-                case Key::NUM_1: return choose(false);
-                case Key::NUM_2: return choose(true);
+                case Key::NUM_1: return choose(Mode::Watch);
+                case Key::NUM_2: return choose(Mode::Hit);
+                case Key::NUM_3: return choose(Mode::Ball);
+                case Key::NUM_4: return choose(Mode::Catch);
                 case Key::SPACE:
                     playing_ = !playing_;
                     if (playing_) held_.reset();
@@ -491,19 +630,39 @@ namespace {
                 case Key::COMMA: slow_ = std::min(slow_ + 1, static_cast<int>(slowness.size()) - 1); return;
                 case Key::PERIOD: slow_ = std::max(slow_ - 1, 0); return;
                 case Key::T:
+                    if (throwing()) return;
                     setup().tableScale = setup().tableScale == 3 ? 1 : setup().tableScale + 1;
                     return arrange();
                 case Key::C: setup().curves = static_cast<Curves>((static_cast<int>(setup().curves) + 1) % 3); return;
                 case Key::Y: paths_ = !paths_; return;
                 case Key::A: arrow_ = !arrow_; return;
                 case Key::P:
-                    if (hitting_) return;
+                    if (mode_ != Mode::Watch) return;
                     path_ = static_cast<motion::Path>((static_cast<int>(path_) + 1) % 3);
                     time_ = 0;
                     held_.reset();
                     return;
+                case Key::B:
+                    if (mode_ == Mode::Ball) watchThrow_ = (watchThrow_ + 1) % watchThrows.size();
+                    if (mode_ == Mode::Catch) catchThrow_ = (catchThrow_ + 1) % catchThrows.size();
+                    return throwing() ? restart() : void();
+                case Key::O:
+                    football_ = throwing() ? !football_ : football_;
+                    return throwing() ? restart() : void();
+                case Key::S:
+                case Key::K:
+                case Key::R:
+                    if (mode_ != Mode::Catch) return;
+                    if (key == Key::S) sight_ = (sight_ + 1) % sightErrors.size();
+                    if (key == Key::K) corrects_ = !corrects_;
+                    if (key == Key::R) seed_++;
+                    return restart();
                 case Key::E:
-                    if (!hitting_) return;
+                    if (mode_ == Mode::Catch) {
+                        foresees_ = static_cast<motion::Foresees>((static_cast<int>(foresees_) + 1) % 3);
+                        return restart();
+                    }
+                    if (mode_ != Mode::Hit) return;
                     expects_ = expects_ == motion::Expects::Real ? motion::Expects::Looks : motion::Expects::Real;
                     return arrange();
                 case Key::H: showHelp_ = !showHelp_; return;
@@ -516,13 +675,18 @@ namespace {
         GLRenderer renderer_;
         Room room_;
 
-        // The arm is life-size, so its table is too.
-        Setup watch_{2, Curves::Figure6, -32, 24}, hit_{1, Curves::None, -50, 38};
-        bool hitting_ = false;
+        // In the order of Mode. The arm is life-size, so its table is too.
+        std::array<Setup, 4> setups_{{{2, Curves::Figure6, -32, 24}, {1, Curves::None, -50, 38}, {2, Curves::None, -28, 12}, {2, Curves::None, -8, 14}}};
+        Mode mode_ = Mode::Watch;
         motion::Table size_{};
         std::optional<motion::Game> game_;
         motion::Path path_ = motion::Path::Bank;
         motion::Expects expects_ = motion::Expects::Real;
+        std::optional<motion::Catch> catching_;
+        motion::Foresees foresees_ = motion::Foresees::Real;
+        std::size_t watchThrow_ = 0, catchThrow_ = 0, sight_ = 2;// places in the lists above
+        bool football_ = false, corrects_ = true;
+        int seed_ = 1;
         double eyeHeight_ = 0.8, time_ = 0;
         int slow_ = 2;
         bool playing_ = true, paths_ = true, arrow_ = true, showHelp_ = true;
@@ -537,7 +701,7 @@ namespace {
         std::shared_ptr<PerspectiveCamera> camera_ = PerspectiveCamera::create();
         std::shared_ptr<TextOverlay> leftText_;
         std::shared_ptr<TextSprite> status_, verdict_, distance_, seen_;
-        std::array<std::shared_ptr<TextSprite>, 7> help_;
+        std::array<std::shared_ptr<TextSprite>, 9> help_;
         std::array<std::pair<std::shared_ptr<Sprite>, std::vector<std::shared_ptr<TextSprite>>>, 3> shades_;
     };
 

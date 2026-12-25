@@ -125,7 +125,7 @@ From Neilson, Neilson & Bye (2021), paper 3 above:
 
 ## How well the Python version matches
 
-All 97 automatic tests pass. The main ones compare the results with the original
+All 98 automatic tests pass. The main ones compare the results with the original
 Matlab curves and with the mathematics:
 
 | What is compared | With what | Largest difference |
