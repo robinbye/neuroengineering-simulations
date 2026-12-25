@@ -530,7 +530,7 @@
   const PARTS = { table: ["watch", "hit"], air: ["ball", "catch"] };
   const SETUPS = Object.values(PARTS).flat();
   const latest = { table: "watch", air: "ball" }; // to come back to the same setup in each part
-  const kept = { hit: { size: "1", curves: "none", view: [-50, 38] }, ball: { size: "2", curves: "none", view: [-28, 12] }, catch: { size: "2", curves: "none", view: [-8, 14] }, watch: null };
+  const kept = { hit: { size: "1", curves: "none", view: [-50, 38] }, ball: { size: "2", curves: "tilted", view: [-28, 12] }, catch: { size: "2", curves: "none", view: [-8, 14] }, watch: null };
   function choose(setup) {
     if (setup !== state.setup) {
       kept[state.setup] = { size: $("size").value, curves: $("curves").value, view: state.roomView };

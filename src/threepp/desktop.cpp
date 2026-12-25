@@ -685,7 +685,7 @@ namespace {
         Room room_;
 
         // In the order of Mode. The arm is life-size, so its table is too.
-        std::array<Setup, 4> setups_{{{2, Curves::Figure6, -32, 24}, {1, Curves::None, -50, 38}, {2, Curves::None, -28, 12}, {2, Curves::None, -8, 14}}};
+        std::array<Setup, 4> setups_{{{2, Curves::Figure7, -32, 24}, {1, Curves::None, -50, 38}, {2, Curves::Figure7, -28, 12}, {2, Curves::None, -8, 14}}};
         Mode mode_ = Mode::Watch;
         motion::Table size_{};
         std::optional<motion::Game> game_;
