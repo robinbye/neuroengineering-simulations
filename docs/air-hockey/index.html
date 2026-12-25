@@ -70,23 +70,26 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <p>The puck glides at a constant speed, but it does not look that way. According to the <a href="https://doi.org/10.3390/vision2040043">2018 theory</a>, lengths look shorter in proportion to their distance from the eyes. So the puck seems to grow and speed up as it comes closer, and to shrink and slow down as it moves away.</p>
 </header>
 <main>
-<div class="setups" role="group" aria-label="Setup"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button></div>
+<div class="setups" role="group" aria-label="Setup"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button><button type="button" id="setup-ball" aria-pressed="false">Watch a thrown ball</button></div>
 <p data-setup="hit">The player watches the puck, predicts where it will be, and moves the hand there to shoot it into the goal. The arm is the two-joint arm of the 2015 paper, and its hand follows a geodesic: the path it would take by free motion.</p>
+<p data-setup="ball">A machine throws a ball at the observer. Unlike the puck, the ball really accelerates, because gravity pulls it down. Its motion seems to add another acceleration, which is weak far away and strong close to the eyes. Right after a throw at 45° that would hit the eyes, the two cancel exactly. For a moment, the ball seems to move straight and steadily, as if there were no gravity.</p>
 <div class="options">
-<label>Table <select id="size"><option value="1">Small, 2.1 m long</option><option value="2" selected>Double, 4.2 m long</option><option value="3">Triple, 6.3 m long</option></select></label>
+<label data-setup="ball">Throw <select id="throw"><option value="lob">High, to the hand</option><option value="fast">Fast, to the hand</option><option value="eyes">At 45°, towards the eyes</option><option value="past">Past the head</option></select></label>
+<label data-setup="ball">Ball <select id="ball"><option value="0.0335">Tennis ball, 6.7 cm</option><option value="0.11">Football, 22 cm</option></select></label>
+<label data-setup="watch hit">Table <select id="size"><option value="1">Small, 2.1 m long</option><option value="2" selected>Double, 4.2 m long</option><option value="3">Triple, 6.3 m long</option></select></label>
 <label data-setup="watch">Puck <select id="path"><option value="bank">Bank shots</option><option value="towards">Towards and away</option><option value="across">From side to side</option></select></label>
 <label>Curves in the scene <select id="curves"><option value="sphere">Figure 6</option><option value="tilted">Figure 7</option><option value="none">None</option></select></label>
 <label><input type="checkbox" id="steady" checked> Path that would look steady</label>
 <label data-setup="hit">The player expects the puck to <select id="expects"><option value="real">move as it really does</option><option value="looks">go on as it looks right now</option></select></label>
-<label data-setup="watch"><input type="checkbox" id="pull" checked> Seeming acceleration</label>
+<label data-setup="watch ball"><input type="checkbox" id="pull" checked> <span data-setup="watch">Seeming acceleration</span><span data-setup="ball">Accelerations</span></label>
 <label data-setup="watch">Eyes above the table <input type="range" id="height" min="0" max="0.9" step="0.05" value="0.8"> <output id="height-value" for="height"></output></label>
 </div>
 
 <div class="views">
-<figure><div class="stage"><canvas id="room" class="turn" role="img" aria-label="3D scene: an observer standing at an air hockey table with a moving puck"></canvas><div class="zoom"><button type="button" id="farther" aria-label="Zoom out">−</button><button type="button" id="nearer" aria-label="Zoom in">+</button></div></div>
-<figcaption><strong>The real scene.</strong> <span data-setup="watch">Drag the puck to move it, or drag beside it to turn the scene.</span><span data-setup="hit">Drag to turn it.</span> <b style="color:#c5162b">Red:</b> where the puck will go, with dots every 0.05 s. <b style="color:#8a6100">Yellow:</b> how it would have to move to look straight and steady. <b style="color:#12704a">Green:</b> <span data-setup="watch">the acceleration it seems to have. The light curves are those of Figure 6 or 7. A dot on them is the same point in both views, and in that figure. On the thick curves, blue dots go to the right, pink to the left, white upwards and violet downwards.</span><span data-setup="hit">the hand’s path to the hit. The yellow ring is where the player expects to hit the puck.</span></figcaption></figure>
-<figure><canvas id="eye" role="img" aria-label="The same scene from between the observer's eyes, with the gaze on the puck"></canvas>
-<figcaption><strong>Through the observer’s eyes,</strong> with the gaze on the puck. From here, all the curves look straight, and yellow lies on top of red. Only the timing of their dots differs.</figcaption></figure>
+<figure><div class="stage"><canvas id="room" class="turn" role="img" aria-label="3D scene: an observer in a room, with a moving puck or ball"></canvas><div class="zoom"><button type="button" id="farther" aria-label="Zoom out">−</button><button type="button" id="nearer" aria-label="Zoom in">+</button></div></div>
+<figcaption><strong>The real scene.</strong> <span data-setup="watch">Drag the puck to move it, or drag beside it to turn the scene.</span><span data-setup="hit ball">Drag to turn it.</span> <b style="color:#c5162b">Red:</b> where the <span data-setup="watch hit">puck</span><span data-setup="ball">ball</span> will go, with dots every 0.05 s. <b style="color:#8a6100">Yellow:</b> how it would have to move to look straight and steady. <span data-setup="ball"><b style="color:#1f6fc4">Blue:</b> gravity.</span> <b style="color:#12704a">Green:</b> <span data-setup="ball">the acceleration the ball seems to have, gravity included. The arrows are 6 cm long for each m/s², and at most 1.5 m.</span><span data-setup="watch">the acceleration it seems to have. The light curves are those of Figure 6 or 7. A dot on them is the same point in both views, and in that figure. On the thick curves, blue dots go to the right, pink to the left, white upwards and violet downwards.</span><span data-setup="hit">the hand’s path to the hit. The yellow ring is where the player expects to hit the puck.</span></figcaption></figure>
+<figure><canvas id="eye" role="img" aria-label="The same scene from between the observer's eyes, with the gaze on the puck or the ball"></canvas>
+<figcaption><strong>Through the observer’s eyes,</strong> with the gaze on the <span data-setup="watch hit">puck. From here, all the curves look straight, and yellow lies on top of red. Only the timing of their dots differs.</span><span data-setup="ball">ball. From here, yellow is a straight line with steady dots. Red bends away from it when the ball seems to be pulled to one side.</span></figcaption></figure>
 </div>
 
 <div class="pair live" data-setup="hit">
@@ -97,34 +100,40 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 </div>
 
 <div class="pair live">
-<figure><h2>Figure 6, with the puck as the starting point</h2><canvas id="sphere" class="turn" role="img" aria-label="Figure 6 of the paper, recomputed for the puck's position: curves on a sphere around the observer"></canvas>
-<figcaption>The curves start at right angles to the line of sight and stay on a sphere around the observer. The sphere grows and shrinks with the puck’s distance, but its shape stays the same.</figcaption></figure>
-<figure><h2>Figure 7, with the puck as the starting point</h2><canvas id="tilted" class="turn" role="img" aria-label="Figure 7 of the paper, recomputed for the puck's position: curves that leave the sphere"></canvas>
+<figure><h2>Figure 6, with the <span data-setup="watch hit">puck</span><span data-setup="ball">ball</span> as the starting point</h2><canvas id="sphere" class="turn" role="img" aria-label="Figure 6 of the paper, recomputed for the puck's position: curves on a sphere around the observer"></canvas>
+<figcaption>The curves start at right angles to the line of sight and stay on a sphere around the observer. The sphere grows and shrinks with the distance, but its shape stays the same.</figcaption></figure>
+<figure><h2>Figure 7, with the <span data-setup="watch hit">puck</span><span data-setup="ball">ball</span> as the starting point</h2><canvas id="tilted" class="turn" role="img" aria-label="Figure 7 of the paper, recomputed for the puck's position: curves that leave the sphere"></canvas>
 <figcaption><label>Curves start in <select id="plane"><option value="vertical">the vertical plane, as published</option><option value="table">the plane of the table</option></select></label><br>The closer the line of sight comes to lying in that plane, the more the curves spiral away from the sphere.</figcaption></figure>
 </div>
-<p style="margin-top:12px">In both figures the large dot is the observer and the arrow points along the line of sight. The small dots are <span id="dot-step"></span> s apart, and the table is drawn in blue. Turning one figure turns the other.</p>
+<p style="margin-top:12px">In both figures the large dot is the observer and the arrow points along the line of sight. The small dots are <span id="dot-step"></span> s apart, and the <span data-setup="watch hit">table</span><span data-setup="ball">floor, 3 m wide between the observer and the machine,</span> is drawn in blue. Turning one figure turns the other.</p>
 
 <div class="pair">
 <div>
 <h2>What is real and what is seen</h2>
 <table>
-<thead><tr><th scope="col">Puck</th><th scope="col">Real</th><th scope="col">Perceived</th></tr></thead>
+<thead><tr><th scope="col"><span data-setup="watch hit">Puck</span><span data-setup="ball">Ball</span></th><th scope="col">Real</th><th scope="col">Perceived</th></tr></thead>
 <tbody>
 <tr><th scope="row">Distance</th><td id="real-distance"></td><td id="seen-distance"></td></tr>
 <tr><th scope="row">Width</th><td id="real-size"></td><td id="seen-size"></td></tr>
 <tr><th scope="row">Speed</th><td id="real-speed"></td><td id="seen-speed"></td></tr>
-<tr><th scope="row">Acceleration</th><td><span data-setup="watch">none between bounces</span><span data-setup="hit">none between hits and bounces</span></td><td id="seen-pull"></td></tr>
+<tr><th scope="row">Acceleration</th><td><span data-setup="watch">none between bounces</span><span data-setup="hit">none between hits and bounces</span><span data-setup="ball">9.8 m/s², downwards</span></td><td id="seen-pull"></td></tr>
 <tr><th scope="row">Direction of gaze</th><td id="gaze" colspan="2"></td></tr>
 </tbody>
 </table>
 </div>
-<figure><canvas id="chart" style="height:290px" role="img" aria-label="Chart over time: the real size and speed stay constant, while the perceived size and speed rise and fall"></canvas>
-<figcaption>Size and speed as a multiple of their values at 1.5 m. Both follow the same curve, 1.5 m divided by the distance.</figcaption></figure>
+<figure><canvas id="chart" style="height:290px" role="img" aria-label="Chart over time: what is real stays constant, while what is perceived rises and falls"></canvas>
+<figcaption><span data-setup="watch hit">Size and speed as a multiple of their values at 1.5 m. Both follow the same curve, 1.5 m divided by the distance.</span><span data-setup="ball">Strength of the ball’s acceleration during the throw, in m/s². What perception adds is the speed squared divided by the distance (<i>v</i>²/<i>r</i>), so it is stronger than gravity when the ball is closer than <i>v</i>²/<i>g</i>. The two have different directions, so they do not simply add up. Values above 40 are not shown.</span></figcaption></figure>
 </div>
 
 <div class="pair">
-<figure><h2>The table in perceived space</h2><canvas id="perceived" class="turn" role="img" aria-label="The table and puck drawn with direction and the logarithm of distance as axes"></canvas></figure>
-<div>
+<figure><h2>The <span data-setup="watch hit">table</span><span data-setup="ball">throw</span> in perceived space</h2><canvas id="perceived" class="turn" role="img" aria-label="The table or floor, and the puck or ball, drawn with direction and the logarithm of distance as axes"></canvas></figure>
+<div data-setup="ball">
+<h2>A parabola in perceived space</h2>
+<p>This is the same throw, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. The blue grid is the floor, with squares of 43 cm. The grey line goes straight down from the ball to the floor.</p>
+<p>The small red dots are 0.1 s apart. They are close together while the ball is far away and spread out as it arrives, so most of what we see happens in the last moments.</p>
+<p>In the height direction and in depth, distances in this picture are true perceived lengths. Sideways, they are too long by a factor of 1/cos <i>φ</i>.</p>
+</div>
+<div data-setup="watch hit">
 <h2>A flat table looks curved</h2>
 <p>This is the same table and puck, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. The grid squares are <span id="square"></span> cm wide in the real world, so equal squares show how much the space is stretched from place to place. The small red dots are 0.1 s apart: they are evenly spaced on the table, but not here.</p>
 <p>The puck stays at one height in the room, but not here. Its elevation changes as it comes closer. <span data-setup="watch">Set the eyes level with the table to see the exception: the elevation stays at zero and the table becomes flat.</span></p>
@@ -136,8 +145,10 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <h2>What comes from the paper, and what we added</h2>
 <ul>
 <li><strong>From the paper:</strong> perceived length is real length divided by distance (Equation 7), the curves that look straight and steady (Equation 17), and the seeming acceleration of something that moves steadily (Equation 20). As in the paper, all curves start at 1 m/s.</li>
-<li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck. This assumes that the gaze stays on the puck, that perception has no delay, and that the observer’s head is still.</li>
+<li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck. This assumes that the gaze stays on the puck or the ball, that perception has no delay, and that the observer’s head is still.</li>
 <li><strong>The game:</strong> the observer stands at the end of the table. In the first setup, the middle of the small table is 1.5 m from the eyes. The larger tables are bigger than real ones, and their pucks grow with them, so that the distance changes more and the effect is easier to see. The puck is a point at the table’s height in the calculations. It glides at 2 m/s without friction, or at 3 m/s after a hit, and bounces without losing speed. The seeming acceleration leaves out the bounces.</li>
+<li><strong>The ball:</strong> it is thrown from 6 m away, 1.6 m above the floor, which is also the height of the eyes. It flies without air resistance or spin, and stops where the hand could catch it. The papers do not treat gravity acting on something we watch. Here the seeming acceleration is the covariant acceleration in perceived space: the real one plus the one in Equation 20 for steady motion.</li>
+<li><strong>When gravity cancels:</strong> this follows from that sum. When a ball at eye level is on its way to hit the eyes, its seeming acceleration has no part up, down or sideways, only along the line of sight. At 45°, that part is zero as well. It is our own calculation, not a result from the papers.</li>
 <li><strong>The arm:</strong> its lengths, masses and starting posture are those of the 2015 paper, and the shoulder is placed relative to the eyes as in the 2021 paper. The arm moves in one horizontal plane, 9 cm above the table, so the player sits low. The hand’s path is an exact geodesic of the arm’s kinetic energy.</li>
 <li><strong>The hit:</strong> the papers plan movements as chains of short submovements with as little acceleration as possible. Here there is just one, which starts 0.5 s before the expected hit and has the speed that the shot needs. The player has no reaction time and knows the arm perfectly. The mallet is smooth and much heavier than the puck.</li>
 <li><strong>“As it looks right now”</strong> is a thought experiment, not a claim of the papers: the player takes the perceived speed at face value and expects it to stay the same. The puck then seems slower than it is, and the hand comes too late. The 2018 paper argues that knowledge and experience correct what we see.</li>
@@ -161,6 +172,7 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <script src="vendor/threepp-room.js"></script>
 <script src="geometry.js"></script>
 <script src="arm.js"></script>
+<script src="flight.js"></script>
 <script src="room.js"></script>
 <script src="figures.js"></script>
 <script src="page.js"></script>

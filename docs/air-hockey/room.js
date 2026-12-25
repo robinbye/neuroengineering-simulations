@@ -6,6 +6,8 @@
 const Room = (() => {
   const LINES = ["thin", "thick", "gaze", "real", "steady", "reach"]; // as in room.hpp
   const [OUTSIDE, EYE] = [0, 1];
+  const SCENERIES = ["watch", "hit", "ball"];
+  const [SEEMING, GRAVITY] = [0, 1];
 
   /** Random numbers that are the same each time the page is opened. */
   function randomiser(seed) {
@@ -86,13 +88,16 @@ const Room = (() => {
     }
     engine._create(...picture(1024, 1024, floorboards), ...picture(1024, 2048, playingField));
 
-    let layout = { scale: 1, playing: false };
+    let layout = { scale: 1, setup: "watch" };
 
-    function arrange(eyeHeight, size, centre, playing) {
-      layout = { scale: size.scale, playing };
-      engine._arrange(eyeHeight, size.scale, size.halfWidth, size.halfLength, size.height, ...centre, playing,
+    function arrange(eyeHeight, size, centre, setup) {
+      layout = { scale: size.scale, setup };
+      engine._arrange(eyeHeight, size.scale, size.halfWidth, size.halfLength, size.height, ...centre, SCENERIES.indexOf(setup),
         Arm.L1, Arm.L2, Arm.ARM_HEIGHT);
     }
+
+    /** The machine that throws the ball. */
+    const placeMachine = (mouth, direction, ballRadius) => engine._machine(...mouth, ...direction, ballRadius);
 
     /** Curves as separate segments: x, y, z of the start and of the end. */
     function line(name, curves) {
@@ -117,7 +122,8 @@ const Room = (() => {
       beads.forEach((points, i) => engine._beads(i, send(points.flat()), points.length));
       if (state.arm) engine._poseArm(send(state.arm.flat()));
       engine._spot(Boolean(state.spot), ...(state.spot ?? [0, 0, 0]), state.spotRadius ?? 1);
-      engine._pull(Boolean(state.pull), ...(state.pull ?? [0, 0, 0]));
+      engine._arrow(SEEMING, Boolean(state.pull), ...(state.pull ?? [0, 0, 0]));
+      engine._arrow(GRAVITY, Boolean(state.gravity), ...(state.gravity ?? [0, 0, 0]));
     }
 
     /** Draws one view and copies it to a canvas on the page. */
@@ -132,10 +138,14 @@ const Room = (() => {
     }
 
     function drawRoom(view, azimuth, elevation, zoom, ratio) {
-      const { scale, playing } = layout;
-      const middle = playing ? [0.05, 0.62 * scale, -0.3] : [0, 0.75 * scale, -0.35];
+      const { scale, setup } = layout;
+      const [middle, away] = {
+        watch: [[0, 0.75 * scale, -0.35], 3.1 + 2.6 * scale],
+        hit: [[0.05, 0.62 * scale, -0.3], 1.5 + 2.7 * scale],
+        ball: [[0, 2.8, -0.15], 10.5],
+      }[setup];
       const narrow = Math.max(1, 1.25 * view.canvas.height / view.canvas.width);
-      const distance = (playing ? 1.5 + 2.7 * scale : 3.1 + 2.6 * scale) * narrow / zoom;
+      const distance = away * narrow / zoom;
       engine._aim(OUTSIDE,
         middle[0] + distance * Math.cos(elevation) * Math.cos(azimuth),
         middle[1] + distance * Math.cos(elevation) * Math.sin(azimuth),
@@ -161,7 +171,7 @@ const Room = (() => {
       return hit ? [...engine.HEAPF32.subarray(buffer / 4, buffer / 4 + 3)] : null;
     }
 
-    return { arrange, update, drawRoom, drawEye, inRoom, onTable };
+    return { arrange, placeMachine, update, drawRoom, drawEye, inRoom, onTable };
   }
 
   return { create };

@@ -33,8 +33,12 @@ PAGE void create(unsigned char* floor, int floorWidth, int floorHeight, unsigned
 }
 
 PAGE void arrange(float eyeHeight, float scale, float halfWidth, float halfLength, float height,
-                  float x, float y, float z, bool playing, float upper, float fore, float armHeight) {
-    room->arrange(eyeHeight, {scale, halfWidth, halfLength, height}, {x, y, z}, playing, {upper, fore, armHeight});
+                  float x, float y, float z, int scenery, float upper, float fore, float armHeight) {
+    room->arrange(eyeHeight, {scale, halfWidth, halfLength, height}, {x, y, z}, static_cast<Room::Scenery>(scenery), {upper, fore, armHeight});
+}
+
+PAGE void machine(float x, float y, float z, float alongX, float alongY, float alongZ, float ballRadius) {
+    room->placeMachine({x, y, z}, {alongX, alongY, alongZ}, ballRadius);
 }
 
 PAGE void movePuck(float x, float y, float z) { room->movePuck({x, y, z}); }
@@ -51,8 +55,8 @@ PAGE void spot(bool shown, float x, float y, float z, float radius) {
     room->markSpot(shown ? std::optional(Vector3(x, y, z)) : std::nullopt, radius);
 }
 
-PAGE void pull(bool shown, float x, float y, float z) {
-    room->setPull(shown ? std::optional(Vector3(x, y, z)) : std::nullopt);
+PAGE void arrow(int which, bool shown, float x, float y, float z) {
+    room->setArrow(static_cast<Room::Arrow>(which), shown ? std::optional(Vector3(x, y, z)) : std::nullopt);
 }
 
 PAGE void aim(int view, float x, float y, float z, float toX, float toY, float toZ) {

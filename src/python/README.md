@@ -30,8 +30,8 @@ To see the page on your own computer, open `docs/index.html` in a browser.
 
 The [air hockey page](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
 puck and how it looks to an observer, and an arm that hits it, with Figures 6 and 7 of the 2018 paper recomputed for each position of the
-puck. It calculates everything in the browser: the geometry of vision is in `docs/air-hockey/geometry.js` and the arm in
-`docs/air-hockey/arm.js`, and the tests compare them with `geodesics/visual.py` and `geodesics/arm.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
+puck. It calculates everything in the browser: the geometry of vision is in `docs/air-hockey/geometry.js`, the arm in
+`docs/air-hockey/arm.js` and a thrown ball in `docs/air-hockey/flight.js`, and the tests compare them with `geodesics/visual.py` and `geodesics/arm.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
 
 The images go to `output/`. The images in `output/compare/` show the *Vision*
 figures next to the published ones. To make those again, run

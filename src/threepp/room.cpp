@@ -395,24 +395,24 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     scene_->background = Color(0x20242b);
     scene_->environment = surroundings(renderer);
 
-    const auto lamp = SpotLight::create(0xffe8cc, 30.f, 9, 0.95f, 0.6f, 2);
-    lamp->position.set(0, 0, 2.5f);
-    lamp->castShadow = true;
-    lamp->shadow->mapSize.set(2048, 2048);
-    lamp->shadow->bias = -0.0004f;
-    lamp->shadow->normalBias = 0.01f;
-    lamp->shadow->radius = 5;
-    if (auto* camera = lamp->shadow->camera->as<PerspectiveCamera>()) camera->nearPlane = 0.5f;
+    lamp_ = SpotLight::create(0xffe8cc, 30.f, 9, 0.95f, 0.6f, 2);
+    lamp_->position.set(0, 0, 2.5f);
+    lamp_->castShadow = true;
+    lamp_->shadow->mapSize.set(2048, 2048);
+    lamp_->shadow->bias = -0.0004f;
+    lamp_->shadow->normalBias = 0.01f;
+    lamp_->shadow->radius = 5;
+    if (auto* camera = lamp_->shadow->camera->as<PerspectiveCamera>()) camera->nearPlane = 0.5f;
     const auto daylight = DirectionalLight::create(0xbcd4ff, 1.1f);
     daylight->position.set(-4, 1.5f, 2.5f);
     const auto fill = HemisphereLight::create(0xdfe8f5, 0x6a5747, 1.3f);
     const auto middle = Object3D::create();
-    lamp->setTarget(*middle);
+    lamp_->setTarget(*middle);
     daylight->setTarget(*middle);
     walls_ = walls(texture(std::move(floor), 5));
     place_->add(middle);
     place_->add(walls_);
-    for (const std::shared_ptr<Object3D>& light : std::initializer_list<std::shared_ptr<Object3D>>{lamp, daylight, fill}) {
+    for (const std::shared_ptr<Object3D>& light : std::initializer_list<std::shared_ptr<Object3D>>{lamp_, daylight, fill}) {
         light->layers.enable(observerLayer);
         place_->add(light);
     }
@@ -422,10 +422,13 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     puck_ = solid(upright(LatheGeometry::create(profile, 56)),
                   MeshPhysicalMaterial::create(Physical().color(0xb00418).roughness(0.35f).metalness(0).clearcoat(0.5f)), {}, *scene_);
 
+    ball_ = solid(SphereGeometry::create(1, 40, 28), matt(0xcfe23a, 0.85f), {}, *scene_);
+    ball_->visible = false;
+
     lines_[Thin] = std::make_unique<Ribbons>(36 * 60, 0xd6f1ff, 0.7f, 0.55f);
     lines_[Thick] = std::make_unique<Ribbons>(4 * 60, 0xffffff, 1.4f, 0.95f);
     lines_[Gaze] = std::make_unique<Ribbons>(1, 0xffffff, 1.f, 0.5f);
-    lines_[Real] = std::make_unique<Ribbons>(8, 0xff4d63, 1.8f, 1.f);
+    lines_[Real] = std::make_unique<Ribbons>(64, 0xff4d63, 1.8f, 1.f);
     lines_[Steady] = std::make_unique<Ribbons>(64, 0xffc83d, 2.2f, 1.f);
     lines_[Reach] = std::make_unique<Ribbons>(128, 0x7dffb0, 2.4f, 1.f);
     for (const auto& line : lines_) scene_->add(line->mesh);
@@ -443,20 +446,24 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     spot_ = Mesh::create(TorusGeometry::create(1, 0.09f, 10, 48), plain(0xffc83d));
     scene_->add(spot_);
 
-    // Drawn on top of everything, because it often points down through the table.
-    // Seen from the eyes, it would hide the paths behind it.
-    const auto green = plain(0x5ee0a0);
-    green->depthTest = false;
-    green->transparent = true;
-    shaft_ = Mesh::create(CylinderGeometry::create(0.008f, 0.008f, 1, 12), green);
-    shaft_->geometry()->translate(0, 0.5f, 0);
-    head_ = Mesh::create(ConeGeometry::create(0.028f, 0.075f, 20), green);
-    head_->geometry()->translate(0, -0.0375f, 0);
-    shaft_->renderOrder = head_->renderOrder = 2;
-    pull_->add(shaft_);
-    pull_->add(head_);
-    onLayer(*pull_, observerLayer);
-    scene_->add(pull_);
+    // Drawn on top of everything, because they often point down through the table.
+    // Seen from the eyes, they would hide the paths behind them.
+    for (int i = 0; i < ArrowCount; i++) {
+        const auto colour = plain(i == Seeming ? 0x5ee0a0 : 0x6db4ff);
+        colour->depthTest = false;
+        colour->transparent = true;
+        auto& [group, shaft, head] = arrows_[i];
+        group = Group::create();
+        shaft = Mesh::create(CylinderGeometry::create(0.008f, 0.008f, 1, 12), colour);
+        shaft->geometry()->translate(0, 0.5f, 0);
+        head = Mesh::create(ConeGeometry::create(0.028f, 0.075f, 20), colour);
+        head->geometry()->translate(0, -0.0375f, 0);
+        shaft->renderOrder = head->renderOrder = 2;
+        group->add(shaft);
+        group->add(head);
+        onLayer(*group, observerLayer);
+        scene_->add(group);
+    }
 
     cameras_[Outside] = PerspectiveCamera::create(32, 1, 0.1f, 60);
     cameras_[Outside]->layers.enable(observerLayer);
@@ -464,29 +471,64 @@ Room::Room(GLRenderer& renderer, Picture floor, Picture field)
     for (const auto& camera : cameras_) camera->up.set(0, 0, 1);
 }
 
-void Room::arrange(float eyeHeight, const TableSize& size, const Vector3& centre, bool playing, const ArmSize& arm) {
+void Room::arrange(float eyeHeight, const TableSize& size, const Vector3& centre, Scenery scenery, const ArmSize& arm) {
     place_->position.copy(centre);
     walls_->position.z = -size.height;
-    if (!furniture_ || scale_ != size.scale || playing_ != playing) {
+    if (!person_ || scale_ != size.scale || scenery_ != scenery) {
         discard(furniture_);
+        discard(machine_);
         if (arm_) discard(arm_->group);
+        furniture_ = machine_ = nullptr;
         scale_ = size.scale;
-        playing_ = playing;
-        furniture_ = table(size, !playing);
-        place_->add(furniture_);
+        scenery_ = scenery;
+        if (scenery != Throwing) {
+            furniture_ = table(size, scenery == Watching);
+            place_->add(furniture_);
+        }
         puck_->scale.set(scale_, scale_, std::sqrt(scale_));
-        arm_ = playing ? std::make_shared<PlayingArm>(arm, scale_) : nullptr;
+        puck_->visible = scenery != Throwing;
+        ball_->visible = scenery == Throwing;
+        // High enough for the ball to pass below it
+        lamp_->position.z = scenery == Throwing ? 3.4f : 2.5f;
+        lamp_->intensity = scenery == Throwing ? 55.f : 30.f;
+        arm_ = scenery == Playing ? std::make_shared<PlayingArm>(arm, scale_) : nullptr;
         if (arm_) scene_->add(arm_->group);
     }
     discard(person_);
-    person_ = observer(-(size.height + eyeHeight), playing);
+    person_ = observer(-(size.height + eyeHeight), scenery == Playing);
     scene_->add(person_);
     // Eyes level with the table would see only its raised rim, so leave that out.
-    onLayer(*rim_, eyeHeight < 0.1f ? observerLayer : 0);
+    if (furniture_) onLayer(*rim_, eyeHeight < 0.1f ? observerLayer : 0);
+}
+
+/// A tube on three legs. The ball leaves it at the open end.
+void Room::placeMachine(const Vector3& mouth, const Vector3& direction, float ballRadius) {
+    discard(machine_);
+    ball_->scale.set(ballRadius, ballRadius, ballRadius);
+    machine_ = Group::create();
+    const auto dark = matt(0x23262c, 0.45f);
+    const auto metal = matt(0xc9ced6, 0.3f, 1);
+    const Vector3 along = direction.clone().normalize();
+    const float wide = ballRadius + 0.02f;
+    const auto tube = solid(CylinderGeometry::create(wide, wide, 0.5f, 32, 1, true), dark, mouth - along * 0.25f, *machine_);
+    tube->material()->side = Side::Double;
+    tube->quaternion.setFromUnitVectors(Vector3(0, 1, 0), along);
+    const auto rim = solid(TorusGeometry::create(wide, 0.012f, 10, 40), metal, mouth, *machine_);
+    rim->quaternion.setFromUnitVectors(Vector3(0, 0, 1), along);
+    const Vector3 back = mouth - along * 0.42f;
+    const auto body = solid(roundedBox(2 * wide + 0.12f, 0.24f, 2 * wide + 0.1f, 0.03f), matt(0xb5543f, 0.5f), back - Vector3(0, 0, wide + 0.05f), *machine_);
+    body->receiveShadow = true;
+    const float floor = place_->position.z + walls_->position.z;
+    for (int i = 0; i < 3; i++) {
+        const float a = pi / 2 + static_cast<float>(i) * 2 * pi / 3;
+        limb(metal, back - Vector3(0, 0, wide), {back.x + 0.32f * std::cos(a), back.y + 0.32f * std::sin(a), floor}, 0.016f, 0.012f, *machine_);
+    }
+    scene_->add(machine_);
 }
 
 void Room::movePuck(const Vector3& at) {
     puck_->position.copy(at);
+    ball_->position.copy(at);
     renderer_.shadowMap().needsUpdate = true;
 }
 
@@ -532,14 +574,15 @@ void Room::markSpot(const std::optional<Vector3>& at, float radius) {
     spot_->scale.set(radius, radius, radius);
 }
 
-void Room::setPull(const std::optional<Vector3>& pull) {
-    pull_->visible = pull.has_value();
-    if (!pull) return;
-    const float length = pull->length();
-    pull_->position.copy(puck_->position);
-    pull_->quaternion.setFromUnitVectors(Vector3(0, 1, 0), pull->clone().normalize());
-    shaft_->scale.y = std::max(0.001f, length - 0.07f);
-    head_->position.y = length;
+void Room::setArrow(Arrow which, const std::optional<Vector3>& arrow) {
+    const auto& [group, shaft, head] = arrows_[which];
+    group->visible = arrow.has_value();
+    if (!arrow) return;
+    const float length = arrow->length();
+    group->position.copy(puck_->position);
+    group->quaternion.setFromUnitVectors(Vector3(0, 1, 0), arrow->clone().normalize());
+    shaft->scale.y = std::max(0.001f, length - 0.07f);
+    head->position.y = length;
 }
 
 void Room::aim(View view, const Vector3& from, const Vector3& to) {
