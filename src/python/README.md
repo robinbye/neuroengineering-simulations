@@ -41,7 +41,7 @@ see [`Publications`](../../Publications/README.md)). The 2015 figure has no such
 ## Compare with recorded movements
 
 [`studies/recorded_reaches`](studies/recorded_reaches/README.md) tests whether recorded hand
-paths of 61 people follow geodesics.
+paths of 44 people follow geodesics.
 
 ## Run the tests
 

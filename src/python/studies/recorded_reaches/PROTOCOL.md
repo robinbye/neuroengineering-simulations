@@ -180,3 +180,9 @@ New rules, committed before the comparison was repeated:
 * The comparison is repeated with 0, 10 and 30 degrees, and with 20 degrees added to the
   elbow instead (7 cm). A conclusion holds only if it is the same in these and in all inertias above.
 * Everything else stays as it was.
+
+### Data set C set aside (2026-12-25, after its corrected result)
+
+The exoskeleton adds to the mass-inertia matrix by an amount that the source does not state. Robin Bye
+decided to leave these recordings out for now. The result is still reported in the README,
+apart from the conclusion. This was decided with the result known.
