@@ -450,6 +450,12 @@ const Room = (() => {
       beads[name].frustumCulled = false;
       scene.add(beads[name]);
     }
+    // On the white lines, at equal steps in time. The same dots are in both views and in Figure 6 or 7.
+    const fanDots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }), 36 * 24);
+    fanDots.frustumCulled = false;
+    const white = new THREE.Color("#ffffff");
+    const fourLines = ["#4fd8ff", "#ffffff", "#ff7ad9", "#b58cff"].map((c) => new THREE.Color(c));
+    scene.add(fanDots);
     const spot = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 10, 48), new THREE.MeshBasicMaterial({ color: "#ffc83d", toneMapped: false }));
     scene.add(spot);
     let arm = null;
@@ -499,6 +505,23 @@ const Room = (() => {
       beads[name].instanceMatrix.needsUpdate = true;
     }
 
+    /** Dots that all look equally large from the eyes. The four thick lines have larger ones, in a colour each. */
+    function dotFan(curves) {
+      const matrix = new THREE.Matrix4();
+      let n = 0;
+      curves.forEach((curve, i) => {
+        for (const p of curve.slice(1)) { // the first one is the puck
+          const radius = (i % 9 ? 0.003 : 0.0095) * Geometry.norm(p);
+          if (n === 36 * 24) return;
+          fanDots.setColorAt(n, i % 9 ? white : fourLines[i / 9]);
+          fanDots.setMatrixAt(n++, matrix.makeScale(radius, radius, radius).setPosition(...p));
+        }
+      });
+      fanDots.count = n;
+      fanDots.instanceMatrix.needsUpdate = true;
+      if (fanDots.instanceColor) fanDots.instanceColor.needsUpdate = true;
+    }
+
     /** Moves everything that follows the puck. */
     function update(state) {
       puck.position.set(...state.point);
@@ -506,6 +529,7 @@ const Room = (() => {
       const thick = (_, i) => i % 9 === 0;
       lines.thin.set(state.curves.filter((c, i) => !thick(c, i)));
       lines.thick.set(state.curves.filter(thick));
+      dotFan(state.dots);
       lines.gaze.set([[[0, 0, 0], state.point]]);
       lines.real.set(state.real ? [state.real] : []);
       lines.steady.set(state.steady ? [state.steady.curve] : []);

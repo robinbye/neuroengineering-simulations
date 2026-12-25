@@ -268,7 +268,8 @@
     const curves = $("curves").value;
     const seeming = G.illusoryAcceleration(now.point, now.velocity);
     room.update({
-      point: now.point, curves: curves === "none" ? [] : now[curves].curves, ...pathsAhead(now),
+      point: now.point, curves: curves === "none" ? [] : now[curves].curves,
+      dots: curves === "none" ? [] : now[curves].dots, ...pathsAhead(now),
       // The arrow's length is the perceived size of the seeming acceleration, scaled to fit.
       pull: !game && $("pull").checked && G.norm(seeming) > 0 ? G.scale(seeming, 0.13 / now.r) : null,
       ...(game ? armInScene(now) : {}),
