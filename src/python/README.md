@@ -27,6 +27,7 @@ pip install -e ".[test]"
 The [interactive 3D figures](https://robinbye.github.io/neuroengineering-simulations/) draw their curves from
 `docs/figures.js`. To make that file again, run `python figures/interactive.py`.
 To see the page on your own computer, open `docs/index.html` in a browser.
+After changing any script in `docs`, run `python figures/web_versions.py`, so that browsers fetch the new one.
 
 The page [Moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
 puck and how it looks to an observer, an arm that hits it, and an arm that catches a ball, with Figures 6 and 7 of the 2018 paper recomputed for each position of the
