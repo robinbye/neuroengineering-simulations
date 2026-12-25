@@ -217,10 +217,11 @@ const Figures = (() => {
 
 
   /** The table or, with a ball, the floor, and what moves above it. */
-  function drawPerceived(view, { size, centre, point, trail, marks, ball, azimuth, elevation, ratio }) {
+  function drawPerceived(view, { size, centre, point, trail, marks, ball, hand, azimuth, elevation, ratio }) {
     const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, ball ? 0.6 : 0.2]], azimuth, elevation, 48 * ratio);
     const { halfWidth: hw, halfLength: hl, puckRadius } = size;
     const on = (x, y) => box.to(perceived(Geometry.add(centre, [x, y, 0])));
+    const inside = (p) => !ball || perceived(p).every((v, i) => v >= box.limits[i][0] - 0.05 && v <= box.limits[i][1] + 0.3); // a missed ball leaves the box
     background(view, [size, centre, trail, azimuth, elevation, ratio], (still) => {
       const square = hw / 3.5;
       drawBox(still, box, ["θ (rad)", "ln r", "φ (rad)"], [0.5, 0.5, 0.5], ratio);
@@ -231,9 +232,15 @@ const Figures = (() => {
       still.fill();
       for (let i = 1; i < 7; i++) stroke(still, line(-hw + square * i, -hl, -hw + square * i, hl), "rgb(31 95 191 / .5)", ratio);
       for (let i = 1; i < 14; i++) stroke(still, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 && !ball ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 && !ball ? 1.8 : 1) * ratio);
-      stroke(still, trail.map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
+      stroke(still, trail.filter(inside).map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
     });
-    dotAll(view, marks.map((p) => box.to(perceived(p))), 2.6 * ratio, "#a3122a");
+    dotAll(view, marks.filter(inside).map((p) => box.to(perceived(p))), 2.6 * ratio, "#a3122a");
+    if (hand) { // the way of the hand, and where it is
+      stroke(view, hand.trail.map((p) => box.to(perceived(p))), "#12704a", 2 * ratio);
+      dotAll(view, hand.marks.map((p) => box.to(perceived(p))), 2.6 * ratio, "#12704a");
+      dot(view, box.to(perceived(hand.point)), 5 * ratio, "#12704a");
+    }
+    if (ball && !inside(point)) return;
     if (ball) { // directions and ln r stretch a small ball equally, so it stays round
       const below = Array.from({ length: 21 }, (_, i) => [point[0], point[1], point[2] + (centre[2] - point[2]) * i / 20]);
       stroke(view, below.map((p) => box.to(perceived(p))), "#9aa1ad", ratio);
@@ -329,6 +336,99 @@ const Figures = (() => {
       const v = values[Math.round(now / period * (values.length - 1))];
       if (v <= highest) dot(view, [x(now), y(v)], 5 * ratio, colour);
     }
+  }
+
+  /** The effort of each way to catch the ball, and what the player planned. */
+  function drawWays(view, { ways, plans, current, ratio }) {
+    const { width, height } = view.canvas;
+    const [left, right, top, bottom] = [58 * ratio, 14 * ratio, 14 * ratio, 48 * ratio];
+    const { first, last, lowest, highest, cells } = ways;
+    const x = (t) => left + (t - first) / (last - first) * (width - left - right);
+    const y = (s) => height - bottom - (s - lowest) / (highest - lowest) * (height - top - bottom);
+    background(view, [ways, ratio], (still) => {
+      const all = cells.flat().filter((v) => v !== null);
+      const least = Math.min(...all);
+      const [low, high] = [Math.log(least), Math.log(least * 3)];
+      still.fillStyle = "#eceef1";
+      still.fillRect(left, top, width - left - right, height - top - bottom);
+      const [w, h] = [(width - left - right) / cells.length, (height - top - bottom) / cells[0].length];
+      cells.forEach((column, i) => column.forEach((effort, j) => {
+        if (effort === null) return;
+        const s = Math.min(1, (Math.log(effort) - low) / (high - low)); // from light to dark blue
+        still.fillStyle = `rgb(${222 - 205 * s} ${235 - 170 * s} ${247 - 108 * s})`;
+        still.fillRect(left + i * w, height - bottom - (j + 1) * h, w + 1, h + 1);
+      }));
+      still.fillStyle = "#555b66";
+      still.font = `${13 * ratio}px ${FONT}`;
+      still.textBaseline = "middle";
+      still.textAlign = "right";
+      for (const degrees of [-30, 0, 30, 60, 90]) still.fillText(`${degrees}°`.replace("-", "−"), left - 8 * ratio, y(degrees * Math.PI / 180));
+      still.textAlign = "center";
+      const step = [0.01, 0.02, 0.05, 0.1].find((s) => (last - first) / s <= 7) ?? 0.2;
+      for (let t = Math.ceil(first / step) * step; t <= last; t += step) still.fillText(t.toFixed(2), x(t), height - bottom + 14 * ratio);
+      still.fillText("time of the catch (s after the throw)", (left + width - right) / 2, height - 11 * ratio);
+      still.save();
+      still.translate(12 * ratio, (top + height - bottom) / 2);
+      still.rotate(-Math.PI / 2);
+      still.fillText("elbow lifted", 0, 0);
+      still.restore();
+    });
+    const inside = (v, a, b) => Math.min(b, Math.max(a, v));
+    const places = plans.map((p) => [inside(x(p.at), left, width - right), inside(y(p.swivel), top, height - bottom)]);
+    stroke(view, places, "#8a6100", 1.5 * ratio);
+    places.forEach((place, i) => {
+      dot(view, place, (i === current ? 9 : 6) * ratio, i === current ? "#ffc83d" : "#8a6100");
+      if (i !== current) return;
+      view.lineWidth = 1.5 * ratio;
+      view.strokeStyle = INK;
+      view.beginPath();
+      view.arc(...place, 9 * ratio, 0, 7);
+      view.stroke();
+    });
+  }
+
+  /** Speed of the hand, and how each submovement would have gone on. */
+  function drawHandSpeed(view, { speeds, step, starts, plans, end, now, ratio }) {
+    const { width, height } = view.canvas;
+    const [left, right, top, bottom] = [44 * ratio, 14 * ratio, 14 * ratio, 48 * ratio];
+    const period = step * (speeds.length - 1);
+    const highest = Math.max(1, Math.ceil(2.2 * Math.max(...speeds)) / 2);
+    const x = (t) => left + t / period * (width - left - right);
+    const y = (v) => height - bottom - v / highest * (height - top - bottom);
+    background(view, [speeds, starts, end, ratio], (still) => {
+      starts.forEach((from, i) => {
+        const to = Math.min(end, starts[i + 1] ?? end);
+        still.fillStyle = i % 2 ? "#f3f5f7" : "#e6eaee";
+        still.fillRect(x(from), top, x(to) - x(from), height - top - bottom);
+      });
+      still.font = `${13 * ratio}px ${FONT}`;
+      still.textBaseline = "middle";
+      for (let v = 0; v <= highest + 1e-9; v += highest > 3 ? 1 : 0.5) {
+        stroke(still, [[left, y(v)], [width - right, y(v)]], v ? "#dcdfe3" : "#333", ratio);
+        still.fillStyle = "#555b66";
+        still.textAlign = "right";
+        still.fillText(String(v), left - 8 * ratio, y(v));
+      }
+      still.textAlign = "center";
+      for (let t = 0; t <= period + 1e-9; t += 0.2) still.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
+      still.fillText("time (s after the throw), hand speed in m/s", (left + width - right) / 2, height - 11 * ratio);
+      still.save();
+      still.beginPath();
+      still.rect(left, top, width - left - right, height - top - bottom);
+      still.clip();
+      for (const { from, values } of plans) stroke(still, values.map((v, i) => [x(from + i * step), y(v)]), "#c39a35", 1.3 * ratio);
+      stroke(still, speeds.map((v, i) => [x(i * step), y(v)]), "#12704a", 2.6 * ratio);
+      stroke(still, [[x(end), top], [x(end), height - bottom]], PUCK, 1.6 * ratio);
+      still.restore();
+      for (const from of starts.filter((t) => t < end)) {
+        const place = [x(from), y(speeds[Math.round(from / step)] ?? 0)];
+        dot(still, place, 5 * ratio, "#12704a");
+        dot(still, place, 3 * ratio, "#fff");
+      }
+    });
+    if (now > period) return;
+    stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
+    dot(view, [x(now), y(speeds[Math.round(now / step)] ?? 0)], 5 * ratio, "#12704a");
   }
 
   /** Plain axes for a flat drawing. Returns the function that places a point. */
@@ -429,5 +529,5 @@ const Figures = (() => {
     view.restore();
   }
 
-  return { drawFan, drawPerceived, drawChart, drawAcceleration, drawArmAbove, drawJoints };
+  return { drawFan, drawPerceived, drawChart, drawAcceleration, drawArmAbove, drawJoints, drawWays, drawHandSpeed };
 })();

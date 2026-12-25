@@ -6,7 +6,7 @@
 const Room = (() => {
   const LINES = ["thin", "thick", "gaze", "real", "steady", "reach"]; // as in room.hpp
   const [OUTSIDE, EYE] = [0, 1];
-  const SCENERIES = ["watch", "hit", "ball"];
+  const SCENERIES = ["watch", "hit", "ball", "catch"];
   const [SEEMING, GRAVITY] = [0, 1];
 
   /** Random numbers that are the same each time the page is opened. */
@@ -121,7 +121,8 @@ const Room = (() => {
       const beads = state.steady ? [state.steady.realDots, state.steady.dots] : [[], []];
       beads.forEach((points, i) => engine._beads(i, send(points.flat()), points.length));
       if (state.arm) engine._poseArm(send(state.arm.flat()));
-      engine._spot(Boolean(state.spot), ...(state.spot ?? [0, 0, 0]), state.spotRadius ?? 1);
+      if (state.catcher) engine._poseCatch(send(state.catcher.flat()));
+      engine._spot(Boolean(state.spot), ...(state.spot ?? [0, 0, 0]), state.spotRadius ?? 1, ...(state.spotFacing ?? [0, 0, 1]));
       engine._arrow(SEEMING, Boolean(state.pull), ...(state.pull ?? [0, 0, 0]));
       engine._arrow(GRAVITY, Boolean(state.gravity), ...(state.gravity ?? [0, 0, 0]));
     }
@@ -143,6 +144,7 @@ const Room = (() => {
         watch: [[0, 0.75 * scale, -0.35], 3.1 + 2.6 * scale],
         hit: [[0.05, 0.62 * scale, -0.3], 1.5 + 2.7 * scale],
         ball: [[0, 2.8, -0.15], 10.5],
+        catch: [[0.05, 0.6, -0.45], 4.9],
       }[setup];
       const narrow = Math.max(1, 1.25 * view.canvas.height / view.canvas.width);
       const distance = away * narrow / zoom;

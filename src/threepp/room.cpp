@@ -250,6 +250,63 @@ struct Room::PlayingArm {
     }
 };
 
+/// The arm that catches the ball. Its hand is open and has no joint at the wrist in
+/// the model, so the way it is turned here is only for the picture.
+struct Room::CatchingArm {
+    std::shared_ptr<Group> group = Group::create();
+    std::shared_ptr<Material> skin = matt(0xc68e6c, 0.6f);
+    std::shared_ptr<Material> shirt = matt(0x7d2f3c, 0.85f);
+    float foreLength;
+    Limb upper, fore;
+    std::shared_ptr<Group> hand_ = Group::create();// x across the palm, y towards the fingertips, z out of the palm
+    struct Finger {
+        std::shared_ptr<Group> root = Group::create(), middle = Group::create();
+    };
+    std::array<Finger, 5> fingers;
+
+    explicit CatchingArm(const ArmSize& size)
+        : foreLength(size.fore - 0.06f),
+          upper(shirt, size.upper, 0.056f, 0.044f, *group),
+          fore(skin, foreLength, 0.041f, 0.027f, *group) {
+        const auto palm = solid(SphereGeometry::create(1, 28, 20), skin, {0, -0.005f, 0.002f}, *hand_);
+        palm->scale.set(0.043f, 0.052f, 0.019f);
+        const std::array<float, 5> lengths{0.042f, 0.046f, 0.043f, 0.035f, 0.04f};
+        for (int i = 0; i < 5; i++) {
+            auto& [root, middle] = fingers[i];
+            const float thick = i == 4 ? 0.0105f : 0.0088f, length = lengths[i];
+            for (const auto& [part, share] : {std::pair{root, 1.f}, std::pair{middle, 0.8f}}) {
+                solid(CapsuleGeometry::create(thick * (share < 1 ? 0.92f : 1), length * share, 6, 12), skin, {0, length * share / 2, 0}, *part);
+            }
+            middle->position.y = length;
+            root->add(middle);
+            if (i < 4) root->position.set(0.03f - 0.02f * static_cast<float>(i), 0.036f - 0.004f * std::abs(static_cast<float>(i) - 1.f), 0.002f);
+            else root->position.set(0.034f, -0.022f, 0.004f);
+            hand_->add(root);
+        }
+        group->add(hand_);
+    }
+
+    void pose(const Vector3& shoulder, const Vector3& elbow, const Vector3& hand, const Vector3& facing, float grip) const {
+        const Vector3 out = facing.clone().normalize();
+        const auto across = [&](const Vector3& v) { return v - out * v.dot(out); };
+        // The fingers go on from the forearm as far as the palm allows, and otherwise point up.
+        const Vector3 ahead = (across((hand - elbow).normalize()) + across({0, 0, 1}) * 0.6f).normalize();
+        const Vector3 side = Vector3().crossVectors(ahead, out);
+        hand_->quaternion.setFromRotationMatrix(Matrix4().makeBasis(side, ahead, out));
+        hand_->position.copy(hand);
+        const Vector3 wrist = hand - ahead * 0.052f - out * 0.004f;
+        upper.move(shoulder, elbow);
+        fore.move(elbow, wrist);
+        fore.group->scale.z = (wrist - elbow).length() / foreLength;
+        for (int i = 0; i < 5; i++) {
+            const float spread = i < 4 ? 0.13f * (static_cast<float>(i) - 1.5f) * (1 - 0.6f * grip) : -0.95f;
+            const float curl = (i < 4 ? 0.12f : 0.25f) + (i < 4 ? 0.62f : 0.45f) * grip;
+            fingers[i].root->rotation.set(curl, 0, spread, Euler::RotationOrders::ZXY);
+            fingers[i].middle->rotation.x = 0.15f + 0.75f * grip;
+        }
+    }
+};
+
 /// The table. Its group's origin is the middle of the playing surface.
 std::shared_ptr<Group> Room::table(const TableSize& size, bool withMallets) {
     const auto [scale, hw, hl, height] = size;
@@ -286,8 +343,9 @@ std::shared_ptr<Group> Room::table(const TableSize& size, bool withMallets) {
 }
 
 /// The observer, with the egocentre at the origin. Low eyes mean bent knees. A
-/// player sits on a stool, and the right arm is a PlayingArm.
-std::shared_ptr<Group> Room::observer(float floor, bool playing) const {
+/// player sits on a stool. A player's right arm is a PlayingArm or a CatchingArm.
+std::shared_ptr<Group> Room::observer(float floor, Scenery scenery) const {
+    const bool playing = scenery == Playing, catching = scenery == Catching;
     auto group = Group::create();
     const auto skin = matt(0xc68e6c, 0.6f);
     const auto hair = matt(0x33261f, 0.9f);
@@ -313,7 +371,7 @@ std::shared_ptr<Group> Room::observer(float floor, bool playing) const {
     for (auto& p : smooth) p.x = std::max(0.f, p.x);
     const auto torso = solid(upright(LatheGeometry::create(smooth, 48)), shirt, {0, chest, playing ? -0.7f : -0.72f}, *group);
     torso->scale.set(1.08f, 0.66f, 1);
-    if (playing) torso->rotation.x = -0.12f;
+    if (playing || catching) torso->rotation.x = -0.12f;
 
     if (playing) {
         const auto wood = matt(0x8a6238, 0.6f);
@@ -347,6 +405,7 @@ std::shared_ptr<Group> Room::observer(float floor, bool playing) const {
         limb(trousers, {x, chest, hip}, knee, 0.088f, 0.062f, *group);
         limb(trousers, knee, {x + side * 0.02f, chest, ankle}, 0.062f, 0.046f, *group);
         solid(roundedBox(0.09f, 0.26f, 0.075f, 0.04f), shoes, {x + side * 0.02f, chest + 0.055f, floor}, *group);
+        if (catching && side > 0) continue;
         const Vector3 elbow(side * 0.25f, chest - 0.03f, -0.5f);
         const Vector3 wrist(side * 0.24f, chest + 0.09f, -0.7f);
         limb(shirt, {side * 0.19f, chest, -0.24f}, elbow, 0.055f, 0.045f, *group);
@@ -478,24 +537,28 @@ void Room::arrange(float eyeHeight, const TableSize& size, const Vector3& centre
         discard(furniture_);
         discard(machine_);
         if (arm_) discard(arm_->group);
+        if (catcher_) discard(catcher_->group);
+        const bool inAir = scenery == Throwing || scenery == Catching;
         furniture_ = machine_ = nullptr;
         scale_ = size.scale;
         scenery_ = scenery;
-        if (scenery != Throwing) {
+        if (!inAir) {
             furniture_ = table(size, scenery == Watching);
             place_->add(furniture_);
         }
         puck_->scale.set(scale_, scale_, std::sqrt(scale_));
-        puck_->visible = scenery != Throwing;
-        ball_->visible = scenery == Throwing;
+        puck_->visible = !inAir;
+        ball_->visible = inAir;
         // High enough for the ball to pass below it
-        lamp_->position.z = scenery == Throwing ? 3.4f : 2.5f;
-        lamp_->intensity = scenery == Throwing ? 55.f : 30.f;
+        lamp_->position.z = inAir ? 3.4f : 2.5f;
+        lamp_->intensity = inAir ? 55.f : 30.f;
         arm_ = scenery == Playing ? std::make_shared<PlayingArm>(arm, scale_) : nullptr;
         if (arm_) scene_->add(arm_->group);
+        catcher_ = scenery == Catching ? std::make_shared<CatchingArm>(arm) : nullptr;
+        if (catcher_) scene_->add(catcher_->group);
     }
     discard(person_);
-    person_ = observer(-(size.height + eyeHeight), scenery == Playing);
+    person_ = observer(-(size.height + eyeHeight), scenery);
     scene_->add(person_);
     // Eyes level with the table would see only its raised rim, so leave that out.
     if (furniture_) onLayer(*rim_, eyeHeight < 0.1f ? observerLayer : 0);
@@ -567,11 +630,16 @@ void Room::poseArm(const Vector3& shoulder, const Vector3& elbow, const Vector3&
     if (arm_) arm_->pose(shoulder, elbow, hand);
 }
 
-void Room::markSpot(const std::optional<Vector3>& at, float radius) {
+void Room::poseCatch(const Vector3& shoulder, const Vector3& elbow, const Vector3& hand, const Vector3& facing, float grip) {
+    if (catcher_) catcher_->pose(shoulder, elbow, hand, facing, grip);
+}
+
+void Room::markSpot(const std::optional<Vector3>& at, float radius, const Vector3& facing) {
     spot_->visible = at.has_value();
     if (!at) return;
     spot_->position.copy(*at);
     spot_->scale.set(radius, radius, radius);
+    spot_->quaternion.setFromUnitVectors(Vector3(0, 0, 1), facing.clone().normalize());
 }
 
 void Room::setArrow(Arrow which, const std::optional<Vector3>& arrow) {

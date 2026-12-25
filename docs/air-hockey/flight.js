@@ -17,6 +17,11 @@ const Flight = (() => {
   const THROWS = {
     lob: { to: HAND, time: 1.1 },
     fast: { to: HAND, time: 0.5 },
+    // The next four are for the player who catches.
+    high: { to: [0.35, 0.4, 0.2], time: 1.1 },
+    chest: { to: [-0.1, 0.5, -0.2], time: 0.5 },
+    wide: { to: [0.62, 0.4, 0.02], time: 0.9 },
+    low: { to: [-0.08, 0.45, -0.52], time: 0.8 },
     past: { to: [1.2, -0.6, 0.1], time: 0.9 }, // out of reach, to the right of the head
     // Leaves at 45 degrees and would hit the eyes. It stops at half a metre from them.
     eyes: { to: [0, 0, 0], time: Math.sqrt(2 * MOUTH[1] / GRAVITY), stop: 0.5 },
@@ -30,6 +35,7 @@ const Flight = (() => {
     return velocity;
   }
 
+  /** The ball in free flight at time t, whatever is in the way. */
   function fly(name, t) {
     const start = launch(name);
     const position = start.map((v, i) => MOUTH[i] + v * t);
@@ -74,7 +80,7 @@ const Flight = (() => {
   /** The distance within which motion at this speed seems to add more than gravity. */
   const evenDistance = (velocity) => G.dot(velocity, velocity) / GRAVITY;
 
-  return { GRAVITY, EYE_HEIGHT, MOUTH, THROWS, launch, duration, period, ball, seemingAcceleration, evenDistance };
+  return { GRAVITY, EYE_HEIGHT, MOUTH, THROWS, launch, duration, period, ball, fly, seemingAcceleration, evenDistance };
 })();
 
 if (typeof module !== "undefined") module.exports = Flight;

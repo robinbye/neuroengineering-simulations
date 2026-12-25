@@ -27,11 +27,12 @@ pip install -e ".[test]"
 The [interactive 3D figures](https://robinbye.github.io/neuroengineering-simulations/) draw their curves from
 `docs/figures.js`. To make that file again, run `python figures/interactive.py`.
 To see the page on your own computer, open `docs/index.html` in a browser.
+After changing any script in `docs`, run `python figures/web_versions.py`, so that browsers fetch the new one.
 
-The [air hockey page](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
-puck and how it looks to an observer, and an arm that hits it, with Figures 6 and 7 of the 2018 paper recomputed for each position of the
+The page [Moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/) shows a moving
+puck and how it looks to an observer, an arm that hits it, and an arm that catches a ball, with Figures 6 and 7 of the 2018 paper recomputed for each position of the
 puck. It calculates everything in the browser: the geometry of vision is in `docs/air-hockey/geometry.js`, the arm in
-`docs/air-hockey/arm.js` and a thrown ball in `docs/air-hockey/flight.js`, and the tests compare them with `geodesics/visual.py` and `geodesics/arm.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
+`docs/air-hockey/arm.js`, a thrown ball in `docs/air-hockey/flight.js`, and the arm that catches it in `arm3d.js` and `catch.js` there. The tests compare them with `geodesics/visual.py`, `geodesics/arm.py` and `geodesics/arm3d.py`. Open `docs/air-hockey/index.html` to see it on your own computer.
 
 The images go to `output/`. The images in `output/compare/` show the *Vision*
 figures next to the published ones. To make those again, run
@@ -51,7 +52,8 @@ pytest
 
 The arm model is compared with every grid line stored in the saved Matlab
 figures for 2015 and 2021. The visual-space model is compared with an exact
-formula and with saved Matlab figures. The air hockey page is compared with both
+formula and with saved Matlab figures. The arm that moves in three dimensions is compared with the
+formulas of Biess et al. (2011) and with the two-link arm. The web page is compared with these
 models. Those tests need [Node.js](https://nodejs.org/) and are skipped without it.
 
 ## Use the models
@@ -65,7 +67,20 @@ path = simulate(arm, start, (0.5, 0.0), duration=1.0)
 print(path.xy[-1])                      # where the hand ends up, in cm
 ```
 
+The arm in three dimensions can also find the movement between two postures:
+
+```python
+from geodesics.arm3d import Arm3D
+
+arm = Arm3D()                                 # metres; x to the right, y ahead, z up
+start = arm.posture((0.02, 0.27, -0.32), 0.2) # hand from the shoulder, and the elbow's lift (rad)
+end = arm.posture((0.4, 0.2, 0.1), 0.3)
+velocity = arm.connect(*start, *end)          # starting velocity of the geodesic that takes 1 s
+print(arm.length(start[1], velocity))         # distance between the postures
+```
+
 * `geodesics/arm.py`: the two-link arm, single paths and geodesic grids
+* `geodesics/arm3d.py`: an arm with three joint angles at the shoulder and one at the elbow
 * `geodesics/visual.py`: geodesics in perceived visual space
 * `geodesics/plotting.py`: drawing helpers for the figures
 
