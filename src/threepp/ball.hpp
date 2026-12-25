@@ -83,7 +83,8 @@ namespace motion {
         Throw name = Throw::High;
         Foresees foresees = Foresees::Real;
         bool corrects = true;
-        double radius = 0.0335, error = 0;
+        double radius = 0.0335;
+        double error = 0, depth = error;// of what is seen, across the line of sight and along it: shares of the distance
         int seed = 1;
     };
 

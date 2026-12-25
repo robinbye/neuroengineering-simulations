@@ -107,19 +107,20 @@ const Arm3D = (() => {
     return { q: s.slice(0, 4).map((value) => value / n), phi: s[4], velocity: s.slice(5) };
   }
 
-  /** Solves four linear equations. The rows of `m` hold the coefficients and the right-hand side. */
+  /** Solves linear equations. The rows of `m` hold the coefficients and the right-hand side. */
   function solve(m) {
-    for (let i = 0; i < 4; i++) {
+    const n = m.length;
+    for (let i = 0; i < n; i++) {
       let best = i;
-      for (let j = i + 1; j < 4; j++) if (Math.abs(m[j][i]) > Math.abs(m[best][i])) best = j;
+      for (let j = i + 1; j < n; j++) if (Math.abs(m[j][i]) > Math.abs(m[best][i])) best = j;
       [m[i], m[best]] = [m[best], m[i]];
-      for (let j = 0; j < 4; j++) {
+      for (let j = 0; j < n; j++) {
         if (j === i) continue;
         const k = m[j][i] / m[i][i];
-        for (let c = i; c < 5; c++) m[j][c] -= k * m[i][c];
+        for (let c = i; c <= n; c++) m[j][c] -= k * m[i][c];
       }
     }
-    return m.map((row, i) => row[4] / row[i]);
+    return m.map((row, i) => row[n] / row[i]);
   }
 
   /** Newton's method for the starting velocity, from a guess. Returns null if it fails. */

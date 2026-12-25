@@ -53,30 +53,46 @@ const Catch = (() => {
   }
 
   /**
-   * What the player believes at each look. An error of the same size everywhere in
-   * perceived space is in real space proportional to the distance: `error` times the
-   * distance, in each direction. The player judges where the ball is and how it moves
-   * from all looks so far (the best straight line through the errors, where closer looks
-   * count more).
+   * What the player believes at each look. `error` is the error across the line of sight
+   * and `depth` the error along it, both as shares of the distance. If they are equal, the
+   * error has the same size everywhere in perceived space. The player judges where the ball
+   * is and how it moves from all looks so far: the best straight line through the errors,
+   * where a look counts more if it is closer, and its direction more than its distance.
    */
-  function sight(ballAt, error, seed) {
+  function sight(ballAt, error, depth, seed) {
+    if (!error) return (now) => ballAt(now * INTERVAL);
     const random = randomiser(seed);
     const slips = [];
     return (now) => {
       while (slips.length <= now) {
         const time = slips.length * INTERVAL;
-        const r = G.norm(ballAt(time).position);
-        slips.push({ time, weight: r ** -2, off: [random(), random(), random()].map((v) => v * error * r) });
+        const { position } = ballAt(time);
+        const r = G.norm(position);
+        const ahead = G.scale(position, 1 / r);
+        const slip = [random(), random(), random()].map((v) => v * error * r);
+        const off = G.add(slip, G.scale(ahead, (depth / error - 1) * G.dot(slip, ahead)));
+        const weight = ahead.map((u, i) => ahead.map((w, j) => ((i === j) + ((error / depth) ** 2 - 1) * u * w) / r ** 2));
+        slips.push({ time, weight, off });
       }
-      const seen = slips.slice(0, now + 1);
-      const sum = (f) => seen.reduce((total, look) => total + look.weight * f(look), 0);
-      const all = sum(() => 1);
-      const middle = sum((look) => look.time) / all;
-      const spread = sum((look) => (look.time - middle) ** 2);
-      const offset = [0, 1, 2].map((i) => sum((look) => look.off[i]) / all);
-      const drift = [0, 1, 2].map((i) => sum((look) => look.off[i] * (look.time - middle)) / spread);
+      // Least squares: three equations for the offset now and three for its rate of change
+      const sums = Array.from({ length: 6 }, () => Array(7).fill(0));
+      for (const { time, weight, off } of slips.slice(0, now + 1)) {
+        const ago = time - now * INTERVAL;
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            const w = weight[i][j];
+            sums[i][j] += w;
+            sums[i][j + 3] += w * ago;
+            sums[i + 3][j] += w * ago;
+            sums[i + 3][j + 3] += w * ago ** 2;
+            sums[i][6] += w * off[j];
+            sums[i + 3][6] += w * ago * off[j];
+          }
+        }
+      }
+      const found = S.solve(sums);
       const { position, velocity } = ballAt(now * INTERVAL);
-      return { position: position.map((v, i) => v + offset[i] + drift[i] * (now * INTERVAL - middle)), velocity: G.add(velocity, drift) };
+      return { position: G.add(position, found.slice(0, 3)), velocity: G.add(velocity, found.slice(3)) };
     };
   }
 
@@ -214,11 +230,11 @@ const Catch = (() => {
    * One throw and the attempt to catch the ball. `expects` is "real" (the player knows
    * how the ball flies), "straight" (the same without gravity) or "looks" (straight
    * and steady in perceived space). With `corrects`, there is a new plan every 100 ms.
-   * `error` and `seed` are explained at sight().
+   * `error`, `depth` and `seed` are explained at sight().
    */
-  function attempt(name, { expects = "real", corrects = true, radius = 0.0335, error = 0, seed = 1 } = {}) {
+  function attempt(name, { expects = "real", corrects = true, radius = 0.0335, error = 0, depth = error, seed = 1 } = {}) {
     const ballAt = (t) => F.fly(name, t);
-    const look = sight(ballAt, error, seed);
+    const look = sight(ballAt, error, depth, seed);
     const plans = []; // each with the moment when it begins, and when the player looked
     const still = { ...REST, velocity: [0, 0, 0, 0] };
     const armBefore = (t, list = plans) => {
@@ -333,7 +349,7 @@ const Catch = (() => {
     return { first, last, lowest, highest, cells };
   }
 
-  return { REST, SHOULDER, INTERVAL, PALM, expected, handFor, possible, option, plan, along, effort, fromGoal, impact, sight, attempt, landscape };
+  return { REST, SHOULDER, INTERVAL, PALM, expected, handFor, possible, option, plan, along, effort, fromGoal, impact, randomiser, sight, attempt, landscape };
 })();
 
 if (typeof module !== "undefined") module.exports = Catch;

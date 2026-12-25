@@ -85,7 +85,8 @@ namespace {
     };
     constexpr std::array<NamedThrow, 4> watchThrows{{{motion::Throw::Lob, "high, to the hand"}, {motion::Throw::Fast, "fast, to the hand"}, {motion::Throw::Eyes, "at 45 degrees, towards the eyes"}, {motion::Throw::Past, "past the head"}}};
     constexpr std::array<NamedThrow, 5> catchThrows{{{motion::Throw::High, "high, over the shoulder"}, {motion::Throw::Chest, "fast, at the chest"}, {motion::Throw::Eyes, "at the eyes"}, {motion::Throw::Wide, "to the right"}, {motion::Throw::Low, "low, to the left"}}};
-    constexpr std::array<double, 4> sightErrors{0, 0.005, 0.01, 0.02};// shares of the distance
+    // Errors across the line of sight and along it, as shares of the distance
+    constexpr std::array<std::array<double, 2>, 5> sightErrors{{{0, 0}, {0.005, 0.02}, {0.007, 0.03}, {0.01, 0.04}, {0.01, 0.01}}};
 
     class Program {
     public:
@@ -160,7 +161,7 @@ namespace {
             game_.reset();
             catching_.reset();
             if (mode_ == Mode::Hit) game_.emplace(size_, expects_);
-            if (mode_ == Mode::Catch) catching_.emplace(motion::Attempt{thrown(), foresees_, corrects_, ballRadius(), sightErrors[sight_], seed_});
+            if (mode_ == Mode::Catch) catching_.emplace(motion::Attempt{thrown(), foresees_, corrects_, ballRadius(), sightErrors[sight_][0], sightErrors[sight_][1], seed_});
             time_ = std::fmod(time_, period());
             held_.reset();
             const ArmSize arm{static_cast<float>(motion::upperArm), static_cast<float>(motion::forearm), static_cast<float>(motion::armHeight)};
@@ -516,7 +517,7 @@ namespace {
                     break;
                 case Mode::Catch:
                     lines.push_back(text("E  The player expects the ball to %s", std::array{"fall as it really does", "fly straight on, without gravity", "move steadily, as it looks right now"}[static_cast<std::size_t>(foresees_)]));
-                    lines.push_back(text("S  Error in what is seen: %.1f %%    K  Corrections every 0.1 s: %s    R  Throw again", 100 * sightErrors[sight_], yes(corrects_)));
+                    lines.push_back(text("S  Error in direction %.1f %%, in distance %.0f %%    K  Corrections every 0.1 s: %s    R  Throw again", 100 * sightErrors[sight_][0], 100 * sightErrors[sight_][1], yes(corrects_)));
                     lines.push_back(turn);
                     break;
             }
