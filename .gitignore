@@ -6,3 +6,7 @@
 *.slxc
 
 **/slprj/
+
+# threepp builds
+/build/
+/build-desktop/

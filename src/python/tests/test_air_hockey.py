@@ -116,3 +116,61 @@ def test_player_scores_unless_misled_by_the_perceived_speed(scale):
     knows, looks = run(rounds % "real"), run(rounds % "looks")
     assert knows[:, :2].all() and (knows[:, 2] == 0).all()
     assert not looks[:, :2].any() and (looks[:, 2] > 0.3).all()
+
+
+# --- The same movements in C++, for the desktop program ---
+
+MOTION = Path(__file__).resolve().parents[2] / "threepp"
+COMPILER = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+
+PRINT_MOTION = """
+#include "motion.hpp"
+#include <cstdio>
+using namespace motion;
+template<class P> void show(const P& p) { for (double v : p) std::printf("%.17g\\n", v); }
+int main() {
+    for (const Vec3& point : {Vec3{0, 1.27, -0.8}, Vec3{0.4, 0.3, -0.8}}) {
+        for (const auto plane : {Plane::Normal, Plane::Vertical})
+            for (const auto& v : fan(plane, point)) show(geodesic(point, v, 1.3));
+        show(illusoryAcceleration(point, {0.7, -1.1, 0}));
+    }
+    for (const auto path : {Path::Bank, Path::Towards, Path::Across})
+        for (double t = 0; t < 5; t += 0.37) {
+            const auto now = puck(path, t, table(2));
+            show(now.position); show(now.velocity);
+        }
+    for (const auto expects : {Expects::Real, Expects::Looks})
+        for (const auto& r : Game(table(1), expects).rounds) {
+            show(Vec3{r.duration, r.hitTime, r.expected});
+            show(Vec3{r.struck.value_or(-1), r.stopped.value_or(-1), double(r.goal)});
+            show(r.plan[60]);
+            for (double t = 0.0005; t < r.duration; t += 0.1) { show(r.at(t).position); show(r.anglesAt(t)); }
+        }
+}
+"""
+
+PAGE_MOTION = """(() => {
+  const out = [];
+  for (const point of [[0, 1.27, -0.8], [0.4, 0.3, -0.8]]) {
+    for (const plane of ["normal", "vertical"]) for (const v of G.fan(plane, point)) out.push(G.geodesic(point, v, [1.3])[0]);
+    out.push(G.illusoryAcceleration(point, [0.7, -1.1, 0]));
+  }
+  for (const path of ["bank", "towards", "across"]) for (let t = 0; t < 5; t += 0.37) {
+    const now = G.puck(path, t, G.table(2));
+    out.push(now.position, now.velocity);
+  }
+  for (const expects of ["real", "looks"]) for (const r of A.game(G.table(1), expects).rounds) {
+    out.push([r.duration, r.hitTime, r.expected], [r.struck ?? -1, r.goalTime ?? -1, Number(r.result === "goal")], r.plan[60]);
+    for (let t = 0.0005; t < r.duration; t += 0.1) out.push(r.at(t).position, r.anglesAt(t));
+  }
+  return out.flat();
+})()"""
+
+
+@pytest.mark.skipif(COMPILER is None, reason="no C++ compiler is installed")
+def test_desktop_program_moves_as_the_page_does(tmp_path):
+    source, program = tmp_path / "print_motion.cpp", tmp_path / "print_motion"
+    source.write_text(PRINT_MOTION)
+    subprocess.run([COMPILER, "-std=c++20", f"-I{MOTION}", source, MOTION / "motion.cpp", "-o", program], check=True)
+    printed = subprocess.run([program], capture_output=True, text=True, check=True).stdout
+    np.testing.assert_allclose(np.array(printed.split(), float), run(PAGE_MOTION), rtol=0, atol=1e-8)

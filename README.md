@@ -120,7 +120,7 @@ From Neilson, Neilson & Bye (2021), paper 3 above:
 
 ## How well the Python version matches
 
-All 59 automatic tests pass. The main ones compare the results with the original
+All 60 automatic tests pass. The main ones compare the results with the original
 Matlab curves and with the mathematics:
 
 | What is compared | With what | Largest difference |
@@ -145,7 +145,8 @@ programs. They do not test the theory itself.
 * [`src/python`](src/python/README.md): the simulations in Python, with one
   script for each paper figure. Start here to run something
 * [`docs`](docs): the web pages with the interactive 3D figures and the [air hockey scene](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
-* [`src/threepp`](src/threepp/README.md): the 3D air hockey scene in C++, drawn with threepp
+* [`src/threepp`](src/threepp/README.md): the 3D air hockey scene in C++, drawn with threepp, for
+  the web page and as a desktop program
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
 
