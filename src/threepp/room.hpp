@@ -53,8 +53,8 @@ public:
     enum Line { Thin, Thick, Gaze, Real, Steady, Reach, LineCount };
     enum Beads { RealBeads, SteadyBeads, BeadsCount };
     enum View { Outside, Eye };
-    /// Watching the puck, hitting it, or watching a ball in the air without a table.
-    enum Scenery { Watching, Playing, Throwing };
+    /// Watching the puck, hitting it, watching a ball in the air without a table, or catching it.
+    enum Scenery { Watching, Playing, Throwing, Catching };
     enum Arrow { Seeming, Gravity, ArrowCount };
 
     Room(threepp::GLRenderer& renderer, Picture floor, Picture field);
@@ -72,7 +72,10 @@ public:
     /// Dots on the light curves, as x, y, z and the number of the curve that each is on.
     void setFanDots(const float* values, int count);
     void poseArm(const threepp::Vector3& shoulder, const threepp::Vector3& elbow, const threepp::Vector3& hand);
-    void markSpot(const std::optional<threepp::Vector3>& at, float radius);
+    /// The arm that catches. The palm faces along `facing`, and `grip` goes from 0 (open) to 1 (closed).
+    void poseCatch(const threepp::Vector3& shoulder, const threepp::Vector3& elbow, const threepp::Vector3& hand,
+                   const threepp::Vector3& facing, float grip);
+    void markSpot(const std::optional<threepp::Vector3>& at, float radius, const threepp::Vector3& facing = {0, 0, 1});
     void setArrow(Arrow which, const std::optional<threepp::Vector3>& arrow);
 
     void aim(View view, const threepp::Vector3& from, const threepp::Vector3& to);
@@ -87,13 +90,14 @@ public:
 private:
     struct Limb;
     struct PlayingArm;
+    struct CatchingArm;
     struct Pointer {
         std::shared_ptr<threepp::Group> group;
         std::shared_ptr<threepp::Mesh> shaft, head;
     };
 
     std::shared_ptr<threepp::Group> table(const TableSize& size, bool withMallets);
-    std::shared_ptr<threepp::Group> observer(float floor, bool playing) const;
+    std::shared_ptr<threepp::Group> observer(float floor, Scenery scenery) const;
     std::shared_ptr<threepp::Group> walls(const std::shared_ptr<threepp::Texture>& boards) const;
 
     threepp::GLRenderer& renderer_;
@@ -105,6 +109,7 @@ private:
     std::shared_ptr<threepp::SpotLight> lamp_;
     std::array<Pointer, ArrowCount> arrows_;
     std::shared_ptr<PlayingArm> arm_;
+    std::shared_ptr<CatchingArm> catcher_;
     std::array<std::unique_ptr<Ribbons>, LineCount> lines_;
     std::array<std::shared_ptr<threepp::InstancedMesh>, BeadsCount> beads_;
     std::shared_ptr<threepp::InstancedMesh> fanDots_;
