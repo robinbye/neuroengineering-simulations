@@ -89,3 +89,18 @@ for that data set is reported as undecided.
 
 Secondary. The progress along the path over time is compared with a minimum-jerk
 profile and with the constant kinetic energy of an unforced geodesic.
+
+## Changes after the rules were fixed
+
+Made while reading the data, before any model was compared with a recording:
+
+* In data set A each cue asks for **one** movement, not two, so there are about
+  480 out and 480 back per person.
+* The published conversion of data set A names the directions wrongly (see
+  `movements.py`). They are renamed after the codebook of the original data.
+* The notes of the conversion give the real size of the movements, 8.7 and
+  15.6 cm on average. That fixes the scale of the camera at 1412 pixels per metre.
+  Only the shoulder position and a size of the arm between 0.9 and 1.1 times that of
+  the 2015 paper are left to choose. The marker sat on the index finger, so the
+  hand is taken to be 0.43 m from the elbow instead of 0.345 m; the inertia is
+  unchanged.
