@@ -139,6 +139,7 @@ programs. They do not test the theory itself.
 * [`src/python`](src/python/README.md): the simulations in Python, with one
   script for each paper figure. Start here to run something
 * [`docs`](docs): the web pages with the interactive 3D figures and the [air hockey scene](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
+* [`src/threepp`](src/threepp/README.md): the 3D air hockey scene in C++, drawn with threepp
 * [`src/matlab`](src/matlab/README.md): the original Matlab and Simulink programs
 * [`Publications`](Publications/README.md): citations and links to the papers
 
@@ -149,6 +150,10 @@ Copyright © Robin T. Bye. Licensed under the EUPL, version 1.2. See
 
 The file `docs/vendor/plotly-gl3d.min.js` is [Plotly.js](https://plotly.com/javascript/),
 Copyright Plotly, Inc., under the [MIT licence](docs/vendor/plotly-LICENSE.txt).
+
+The file `docs/air-hockey/vendor/threepp-room.js` is built from [`src/threepp`](src/threepp/README.md)
+and contains [threepp](https://github.com/markaren/threepp), Copyright Lars Ivar Hatledal and
+threepp contributors, under the [MIT licence](docs/air-hockey/vendor/threepp-LICENSE.txt).
 
 The images in `src/python/output/compare` contain published figures from *Vision*
 by Neilson, Neilson and Bye, which are licensed under

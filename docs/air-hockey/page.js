@@ -23,10 +23,12 @@
   }
   const rad = (degrees) => degrees * Math.PI / 180;
 
-  let room = null;
-  try {
-    room = Room.create();
-  } catch (error) {
+  let room = null; // the figures are shown while it loads
+  Room.create().then((made) => {
+    room = made;
+    room.arrange(state.eyeHeight, state.size, centreNow(), Boolean(game));
+    refresh();
+  }).catch((error) => {
     console.error(error);
     for (const id of ["room", "eye"]) {
       const message = document.createElement("p");
@@ -35,7 +37,8 @@
       $(id).replaceWith(message);
       delete canvases[id];
     }
-  }
+    refresh();
+  });
 
   // --- What to draw ---
 
@@ -419,7 +422,7 @@
     };
     const centre = () => centreNow();
     function near(event) {
-      if (game) return false;
+      if (game || !room) return false;
       const ratio = element.width / element.clientWidth;
       const [x, y] = room.inRoom(view, G.add(centre(), [...puckAt(state.time).position, 0]));
       const [px, py] = place(event);
@@ -458,14 +461,16 @@
       hold(position.map((v, i) => v + 0.05 * state.size.scale * step[i]));
     });
   }
-  if (room) makePuckDraggable();
+  makePuckDraggable();
   turnable("room", "roomView", 4);
   turnable("sphere", "figureView", 0);
   turnable("tilted", "figureView", 0);
   turnable("perceived", "perceivedView", 0);
 
   const watch = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) canvases[target.id].visible = isIntersecting;
+    for (const { target, isIntersecting } of entries) {
+      if (canvases[target.id]) canvases[target.id].visible = isIntersecting;
+    }
     refresh();
   });
   const resize = new ResizeObserver(refresh);
