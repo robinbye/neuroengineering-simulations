@@ -6,9 +6,12 @@ Simulations of geodesics in arm movement and in perceived visual space, from
 four papers by Peter D. Neilson, Megan D. Neilson and Robin T. Bye.
 
 **[Try it in your browser: moving objects as we see them](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)**.
-Watch or drag a puck and see how its size, speed and path look to an observer,
-or let the arm of the 2015 paper hit it into the goal. You can also watch a thrown ball,
-which gravity pulls down, and an arm with four joint angles that catches it.
+It has two parts:
+
+* **[Air hockey](https://robinbye.github.io/neuroengineering-simulations/air-hockey/#watch):** watch or drag a puck and see how its size, speed and path look
+  to an observer, or let the arm of the 2015 paper hit it into the goal.
+* **[Thrown ball](https://robinbye.github.io/neuroengineering-simulations/air-hockey/#ball):** watch a ball that gravity pulls down, thrown from up to 30 m away,
+  or let an arm with four joint angles catch it.
 
 [![An observer watches a moving puck in a 3D room, next to the same scene through the observer's eyes](docs/air-hockey/preview.jpg)](https://robinbye.github.io/neuroengineering-simulations/air-hockey/)
 

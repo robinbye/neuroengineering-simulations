@@ -61,7 +61,7 @@
     return [[-half, half], [shift - half, shift + half], [-shift - half, half - shift]];
   }
 
-  // --- The two setups: how the puck moves ---
+  // --- How the puck and the ball move ---
 
   let game = null; // the serves, in the setup with the arm
   let catching = null; // the throw and the attempt to catch it, in the setup with the player
@@ -526,8 +526,10 @@
   $("size").addEventListener("change", arrange);
   $("expects").addEventListener("change", arrange);
 
-  // Each setup keeps its own choices. The arm is life-size, so its table is too.
-  const SETUPS = ["watch", "hit", "ball", "catch"];
+  // The page has two parts, with two setups each. Each setup keeps its own choices. The arm is life-size, so its table is too.
+  const PARTS = { table: ["watch", "hit"], air: ["ball", "catch"] };
+  const SETUPS = Object.values(PARTS).flat();
+  const latest = { table: "watch", air: "ball" }; // to come back to the same setup in each part
   const kept = { hit: { size: "1", curves: "none", view: [-50, 38] }, ball: { size: "2", curves: "none", view: [-28, 12] }, catch: { size: "2", curves: "none", view: [-8, 14] }, watch: null };
   function choose(setup) {
     if (setup !== state.setup) {
@@ -538,10 +540,23 @@
       state.zoom = 1;
     }
     for (const name of SETUPS) $(`setup-${name}`).setAttribute("aria-pressed", name === setup);
+    for (const [part, setups] of Object.entries(PARTS)) {
+      const here = setups.includes(setup);
+      if (here) latest[part] = setup;
+      $(`part-${part}`).setAttribute("aria-pressed", here);
+    }
     for (const part of document.querySelectorAll("[data-setup]")) part.hidden = !part.dataset.setup.split(" ").includes(setup);
     arrange();
   }
-  for (const name of SETUPS) $(`setup-${name}`).addEventListener("click", () => choose(name));
+  /** The address names the setup, so that a link can lead straight to it. */
+  function go(setup) {
+    choose(setup);
+    history.replaceState(null, "", `#${setup}`);
+  }
+  const named = () => (SETUPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "watch");
+  for (const name of SETUPS) $(`setup-${name}`).addEventListener("click", () => go(name));
+  for (const part of Object.keys(PARTS)) $(`part-${part}`).addEventListener("click", () => go(latest[part]));
+  window.addEventListener("hashchange", () => choose(named()));
   for (const [id, factor] of [["nearer", 1.25], ["farther", 0.8]]) {
     $(id).addEventListener("click", () => {
       state.zoom = Math.min(4, Math.max(0.5, state.zoom * factor));
@@ -653,6 +668,6 @@
   state.path = $("path").value;
   state.rate = Number($("rate").value);
   play(state.playing);
-  choose("watch");
+  choose(named());
   requestAnimationFrame(frame);
 }
