@@ -450,7 +450,7 @@ namespace {
 
         void updateLabels(double r, bool moving, int width, int height, const Vector3& halfway) {
             const std::string speed = slowness[slow_] == 1 ? "real time" : text("%d times slower", slowness[slow_]);
-            const char* name = std::array{"Watch the puck", "Hit the puck", "Watch a ball", "Catch the ball"}[static_cast<std::size_t>(mode_)];
+            const char* name = std::array{"Air hockey, watch the puck", "Air hockey, hit the puck", "Thrown ball, watch it", "Thrown ball, catch it"}[static_cast<std::size_t>(mode_)];
             const char* pace = playing_ ? speed.c_str() : "paused";
             write(*status_, mode_ == Mode::Ball ? text("%s from %.0f m, %s", name, distance(), pace) : throwing() ? text("%s, %s", name, pace) : text("%s, table %.1f m, %s", name, 2 * size_.halfLength, pace));
             write(*seen_, text(moving ? "%.2f times the size and speed at 1.5 m" : "%.2f times the size at 1.5 m", 1.5 / r));
@@ -496,7 +496,7 @@ namespace {
 
             std::vector<std::string> lines{
                     text("Red: where the %s will go. Yellow: ", throwing() ? "ball" : "puck") + yellow,
-                    "1  Watch the puck    2  Hit the puck    3  Watch a ball    4  Catch the ball",
+                    "Air hockey:  1  Watch  2  Hit    Thrown ball:  3  Watch  4  Catch",
                     "Space  Pause    Comma, Full stop  Slower, faster",
             };
             if (throwing()) {

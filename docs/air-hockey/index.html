@@ -12,6 +12,7 @@ body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 system-ui
 header, main, footer { max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
 header { padding-top: 28px; }
 h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.1; margin: 0 0 12px; }
+h3 { font-size: 18px; margin: 18px 0 6px; }
 h2 { font-size: 21px; line-height: 1.25; margin: 0 0 6px; }
 p { max-width: 72ch; margin: 0 0 12px; }
 a { color: var(--link); }
@@ -45,6 +46,11 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { font-weight: 600; }
 td:nth-child(3) { color: var(--seen); font-weight: 600; }
+.parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 16px; border-bottom: 1px solid var(--rule); }
+.parts button { padding: 10px 14px 12px; text-align: left; border: 0; border-bottom: 4px solid transparent; border-radius: 6px 6px 0 0; line-height: 1.35; }
+.parts strong { display: block; font-size: clamp(20px, 2.6vw, 26px); }
+.parts span { color: var(--soft); font-size: 15px; }
+.parts [aria-pressed=true] { background: #eef3fb; border-bottom-color: var(--link); }
 .setups { display: flex; margin: 0 0 12px; }
 .setups button { border-radius: 0; margin-left: -1px; }
 .setups button:first-child { border-radius: 6px 0 0 6px; margin: 0; }
@@ -70,7 +76,13 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <p>A puck that glides at a constant speed does not look that way. According to the <a href="https://doi.org/10.3390/vision2040043">2018 theory</a>, lengths look shorter in proportion to their distance from the eyes. So a puck or a ball seems to grow and speed up as it comes closer, and to shrink and slow down as it moves away.</p>
 </header>
 <main>
-<div class="setups" role="group" aria-label="Setup"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button><button type="button" id="setup-ball" aria-pressed="false">Watch a thrown ball</button><button type="button" id="setup-catch" aria-pressed="false">Catch the ball</button></div>
+<div class="parts" role="group" aria-label="Part of the page">
+<button type="button" id="part-table" aria-pressed="true"><strong>Air hockey</strong> <span>A puck on a table, at a steady speed</span></button>
+<button type="button" id="part-air" aria-pressed="false"><strong>Thrown ball</strong> <span>A ball in the air, pulled down by gravity</span></button>
+</div>
+<div class="setups" data-setup="watch hit" role="group" aria-label="Air hockey"><button type="button" id="setup-watch" aria-pressed="true">Watch the puck</button><button type="button" id="setup-hit" aria-pressed="false">Hit the puck</button></div>
+<div class="setups" data-setup="ball catch" role="group" aria-label="Thrown ball"><button type="button" id="setup-ball" aria-pressed="false">Watch the ball</button><button type="button" id="setup-catch" aria-pressed="false">Catch the ball</button></div>
+<p data-setup="watch">The puck glides at a steady speed between bounces, but it does not look steady. The green arrow shows how it seems to accelerate, and the yellow path shows how it would have to move to look steady.</p>
 <p data-setup="hit">The player watches the puck, predicts where it will be, and moves the hand there to shoot it into the goal. The arm is the two-joint arm of the 2015 paper, and its hand follows a geodesic: the path it would take by free motion.</p>
 <p data-setup="ball">A machine throws a ball at the observer. Unlike the puck, the ball really accelerates, because gravity pulls it down. Its motion seems to add another acceleration, which is weak far away and strong close to the eyes. Right after a throw at 45° that would hit the eyes, the two cancel exactly. For a moment, the ball seems to move straight and steadily, as if there were no gravity. If the ball will land too short, it seems to accelerate downwards at once, and if it will fly too far, upwards.</p>
 <p data-setup="catch">The player sees the ball, predicts its flight, and moves the hand to where the arm can catch it with the least effort. The arm has three joint angles at the shoulder and one at the elbow, and its hand moves along geodesics. Every 0.1 s, the player looks again and starts a corrected movement, as in the 2015 paper.</p>
@@ -167,22 +179,32 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <h2>What comes from the paper, and what we added</h2>
 <ul>
 <li><strong>From the paper:</strong> perceived length is real length divided by distance (Equation 7), the curves that look straight and steady (Equation 17), and the seeming acceleration of something that moves steadily (Equation 20). As in the paper, all curves start at 1 m/s.</li>
-<li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck. This assumes that the gaze stays on the puck or the ball, that perception has no delay, and that the observer’s head is still.</li>
-<li><strong>The game:</strong> the observer stands at the end of the table. In the first setup, the middle of the small table is 1.5 m from the eyes. The larger tables are bigger than real ones, and their pucks grow with them, so that the distance changes more and the effect is easier to see. The puck is a point at the table’s height in the calculations. It glides at 2 m/s without friction, or at 3 m/s after a hit, and bounces without losing speed. The seeming acceleration leaves out the bounces.</li>
+<li><strong>Added here:</strong> the paper’s figures show one fixed point. Here they are recomputed for each position of the puck or the ball. This assumes that the gaze stays on the puck or the ball, that perception has no delay, and that the observer’s head is still.</li>
+<li><strong>“As it looks right now”</strong> is a thought experiment, not a claim of the papers, both for the puck and for the ball: the player takes the perceived speed at face value and expects it to stay the same. The puck or ball then seems slower than it is, and the hand comes too late. The 2018 paper argues that knowledge and experience correct what we see.</li>
+<li><strong>Weight of the arm:</strong> as the papers argue, the muscles that hold the arm up do the same work on every path between two postures, so they do not change which path is the easiest. They are left out.</li>
+<li><strong>Length of the curves:</strong> the paper follows them for a fixed time from 5 m. Here the time is scaled with the distance, so that the curves always cover the same angle.</li>
+</ul>
+<div data-setup="watch hit">
+<h3>Air hockey</h3>
+<ul>
+<li><strong>The game:</strong> the observer stands at the end of the table. When it is only watched, the middle of the small table is 1.5 m from the eyes. The larger tables are bigger than real ones, and their pucks grow with them, so that the distance changes more and the effect is easier to see. The puck is a point at the table’s height in the calculations. It glides at 2 m/s without friction, or at 3 m/s after a hit, and bounces without losing speed. The seeming acceleration leaves out the bounces.</li>
+<li><strong>The arm:</strong> its lengths, masses and starting posture are those of the 2015 paper, and the shoulder is placed relative to the eyes as in the 2021 paper. The arm moves in one horizontal plane, 9 cm above the table, so the player sits low. The hand’s path is an exact geodesic of the arm’s kinetic energy.</li>
+<li><strong>The hit:</strong> the papers plan movements as chains of short submovements with as little acceleration as possible. Here there is just one, which starts 0.5 s before the expected hit and has the speed that the shot needs. The player has no reaction time and knows the arm perfectly. The mallet is smooth and much heavier than the puck.</li>
+</ul>
+</div>
+<div data-setup="ball catch">
+<h3>Thrown ball</h3>
+<ul>
 <li><strong>The ball:</strong> it is thrown from 6 m away unless you choose otherwise, 1.6 m above the floor, which is also the height of the eyes. It flies without air resistance or spin. Real air would slow a tennis ball noticeably over 15 or 30 m. When it is only watched, it stops where the hand could catch it. The papers do not treat gravity acting on something we watch. Here the seeming acceleration is the covariant acceleration in perceived space: the real one plus the one in Equation 20 for steady motion.</li>
 <li><strong>When gravity cancels:</strong> this follows from that sum. When a ball at eye level is on its way to hit the eyes, its seeming acceleration has no part up, down or sideways, only along the line of sight. At 45°, that part is zero as well. It is our own calculation, not a result from the papers.</li>
 <li><strong>Too short or too far:</strong> these two throws are back at eye level after 30 % less or more than the distance. From the same sum, a ball thrown at 45° then seems to accelerate up or down at first, with 30 % of gravity. This share does not depend on the distance: from 30 m, the accelerations are the same as from 6 m, but spread over a flight that lasts more than twice as long. Fielders are thought to use a related cue: Chapman (1968) showed that the tangent of the ball’s elevation rises steadily when the ball is coming straight to them (see <a href="https://doi.org/10.1016/j.visres.2008.03.016">McLeod et al. 2008</a>). The two are not the same. Later in the flight, even a ball that comes to the eyes seems to accelerate downwards a little.</li>
 <li><strong>Long throws in the scene:</strong> from 15 and 30 m, the ball, the dots and the arrows are drawn larger than they are in the left picture, because you could not see them otherwise. Through the observer’s eyes, the ball has its real size, which is only a speck at first. The white lines on the grass are 5 m apart, counted from the observer.</li>
-<li><strong>The arm:</strong> its lengths, masses and starting posture are those of the 2015 paper, and the shoulder is placed relative to the eyes as in the 2021 paper. The arm moves in one horizontal plane, 9 cm above the table, so the player sits low. The hand’s path is an exact geodesic of the arm’s kinetic energy.</li>
-<li><strong>The hit:</strong> the papers plan movements as chains of short submovements with as little acceleration as possible. Here there is just one, which starts 0.5 s before the expected hit and has the speed that the shot needs. The player has no reaction time and knows the arm perfectly. The mallet is smooth and much heavier than the puck.</li>
-<li><strong>“As it looks right now”</strong> is a thought experiment, not a claim of the papers, both for the puck and for the ball: the player takes the perceived speed at face value and expects it to stay the same. The puck or ball then seems slower than it is, and the hand comes too late. The 2018 paper argues that knowledge and experience correct what we see.</li>
 <li><strong>The arm that catches:</strong> it is the four-joint arm of <a href="https://doi.org/10.1103/PhysRevE.83.031927">Biess, Flash and Liebermann (2011)</a>, which the arm of the 2015 paper comes from. In a flat plane, the two are the same. The papers do not give the inertia of the upper arm and the forearm about their own length, so we estimated it. Half or twice as much changes the elbow’s lift by 2° at most. The wrist is not in the model: the hand is only turned towards the ball in the drawing.</li>
 <li><strong>When and how to catch:</strong> the hand could reach the ball at many moments and, each time, with the elbow at many heights. The 2015 and 2021 papers propose that movements take the least muscular effort, so the player here chooses the catch with the least squared acceleration, measured in the kinetic-energy metric. <a href="https://doi.org/10.1523/JNEUROSCI.4334-06.2007">Biess, Liebermann and Flash (2007)</a> predicted arm postures for pointing in a similar way, with the shortest geodesic. The hand stays at least 20 cm in front of the shoulder, the elbow stays out of the chest, and movements that need a top speed of more than about 6 m/s are left out. These limits are ours.</li>
 <li><strong>Corrections:</strong> as in the 2015 paper, a submovement is planned in 0.1 s while the previous one is carried out. A new one starts with the speed that the hand has. The papers plan the acceleration along geodesic coordinate lines. Here they are the geodesics that meet at the goal, which gives the exact least only when the hand already moves along one of them.</li>
-<li><strong>Weight of the arm:</strong> as the papers argue, the muscles that hold the arm up do the same work on every path between two postures, so they do not change which path is the easiest. They are left out.</li>
 <li><strong>Errors in what is seen:</strong> each look has a random error, which is a fixed share of the distance. In direction, people are off by about 0.2 to 0.6° (<a href="https://doi.org/10.1007/s002210050525">van Beers et al., 1998</a>), or 0.3 to 1 % of the distance. How far away something is, they judge less well: the angle between the two eyes is known to about 2 % (<a href="https://doi.org/10.1016/j.visres.2024.108501">Ranson et al., 2025</a>), and reaching with both eyes open varies by about 4 % (<a href="https://doi.org/10.1037/0096-1523.24.1.145">Bingham and Pagano, 1998</a>). These were things at rest and mostly within reach. We found no good measurement for a flying ball, so using the same shares there is a guess. The last choice in the list is an error that is equally large everywhere in perceived space, in every direction. The player uses all looks so far and trusts the direction more than the distance. The 5 cm that the palm forgives are our choice, and the number of catches depends on all of this.</li>
-<li><strong>Length of the curves:</strong> the paper follows them for a fixed time from 5 m. Here the time is scaled with the distance, so that the curves always cover the same angle.</li>
 </ul>
+</div>
 </section>
 </main>
 <div class="player" id="player" style="max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)">
@@ -206,6 +228,6 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <script src="catch.js?v=cd6bd4bb"></script>
 <script src="room.js?v=884315ed"></script>
 <script src="figures.js?v=9b8d7f9f"></script>
-<script src="page.js?v=5df56f70"></script>
+<script src="page.js?v=01ee24ca"></script>
 </body>
 </html>

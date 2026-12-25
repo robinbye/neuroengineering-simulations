@@ -6,7 +6,7 @@ The same code becomes two things:
 
 * **The web page.** Emscripten compiles it to WebAssembly, which runs in the browser.
 * **A desktop program** with its own window. It shows the scene and the view through the
-  observer's eyes, with the same four setups. The figures are only on the page.
+  observer's eyes, with the same two parts, air hockey and the thrown ball. The figures are only on the page.
 
 | File | What it does |
 |---|---|
