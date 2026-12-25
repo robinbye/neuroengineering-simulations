@@ -469,11 +469,12 @@
     game = state.setup === "hit" ? Arm.game(state.size, $("expects").value) : null;
     state.ball = { throw: $("throw").value, radius: Number($("ball").value) };
     const attempt = state.setup === "catch" && JSON.stringify([$("catch-throw").value, $("foresees").value, $("corrects").checked, $("sight").value, state.ball.radius, state.seed]);
+    const [error, depth] = $("sight").value.split(" ").map(Number);
     if (attempt !== state.attempt) {
       state.attempt = attempt;
       shapes = null;
       catching = attempt ? Catch.attempt($("catch-throw").value, {
-        expects: $("foresees").value, corrects: $("corrects").checked, error: Number($("sight").value), radius: state.ball.radius, seed: state.seed,
+        expects: $("foresees").value, corrects: $("corrects").checked, error, depth, radius: state.ball.radius, seed: state.seed,
       }) : null;
     }
     state.time %= period();

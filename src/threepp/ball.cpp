@@ -161,22 +161,26 @@ namespace motion {
             return {(d * p1 - b * p2) / one, (a * p2 - b * p1) / one, (g * p3 - f * p4) / two, (e * p4 - f * p3) / two};
         }
 
-        using Equations = std::array<std::array<double, 5>, 4>;// coefficients and right-hand sides
+        template<std::size_t N>
+        using Equations = std::array<std::array<double, N + 1>, N>;// coefficients and right-hand sides
 
-        Vec4 solve(Equations m) {
-            for (int i = 0; i < 4; i++) {
-                int best = i;
-                for (int j = i + 1; j < 4; j++) {
+        template<std::size_t N>
+        std::array<double, N> solve(Equations<N> m) {
+            for (std::size_t i = 0; i < N; i++) {
+                std::size_t best = i;
+                for (std::size_t j = i + 1; j < N; j++) {
                     if (std::abs(m[j][i]) > std::abs(m[best][i])) best = j;
                 }
                 std::swap(m[i], m[best]);
-                for (int j = 0; j < 4; j++) {
+                for (std::size_t j = 0; j < N; j++) {
                     if (j == i) continue;
                     const double k = m[j][i] / m[i][i];
-                    for (int c = i; c < 5; c++) m[j][c] -= k * m[i][c];
+                    for (std::size_t c = i; c <= N; c++) m[j][c] -= k * m[i][c];
                 }
             }
-            return {m[0][4] / m[0][0], m[1][4] / m[1][1], m[2][4] / m[2][2], m[3][4] / m[3][3]};
+            std::array<double, N> found;
+            for (std::size_t i = 0; i < N; i++) found[i] = m[i][N] / m[i][i];
+            return found;
         }
 
         /// Newton's method for the starting velocity.
@@ -186,7 +190,7 @@ namespace motion {
             for (int i = 0; i < 8; i++) {
                 const double before = size(e);
                 if (before < exact) return v;
-                Equations m;
+                Equations<4> m;
                 for (int j = 0; j < 4; j++) {
                     Vec4 beside = v;
                     beside[j] += 1e-5;
@@ -334,39 +338,58 @@ namespace motion {
         /// What the player believes at each look, from all looks so far.
         class Sight {
         public:
-            Sight(Throw name, double error, int seed) : name_(name), error_(error), random_(seed) {}
+            Sight(Throw name, double error, double depth, int seed) : name_(name), error_(error), depth_(depth), random_(seed) {}
 
             Ball look(int now) {
+                const double time = now * interval;
+                Ball real = fly(name_, time);
+                if (error_ == 0) return real;
                 while (static_cast<int>(looks_.size()) <= now) {
-                    const double time = static_cast<double>(looks_.size()) * interval;
-                    const double r = norm(fly(name_, time).position);
-                    Look look{time, 1 / (r * r), {}};
-                    for (double& off : look.off) off = random_() * error_ * r;
+                    const double then = static_cast<double>(looks_.size()) * interval;
+                    const Vec3 position = fly(name_, then).position;
+                    const double r = norm(position);
+                    const Vec3 ahead = scale(position, 1 / r);
+                    Vec3 slip;
+                    for (double& off : slip) off = random_() * error_ * r;
+                    Look look{then, {}, add(slip, scale(ahead, (depth_ / error_ - 1) * dot(slip, ahead)))};
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 3; j++) look.weight[i][j] = ((i == j) + (square(error_ / depth_) - 1) * ahead[i] * ahead[j]) / (r * r);
+                    }
                     looks_.push_back(look);
                 }
-                double all = 0, middle = 0, spread = 0;
-                for (int i = 0; i <= now; i++) all += looks_[i].weight;
-                for (int i = 0; i <= now; i++) middle += looks_[i].weight * looks_[i].time / all;
-                Vec3 offset{}, drift{};
-                for (int i = 0; i <= now; i++) {
-                    const auto& [time, weight, off] = looks_[i];
-                    spread += weight * square(time - middle);
-                    offset = add(offset, scale(off, weight / all));
-                    drift = add(drift, scale(off, weight * (time - middle)));
+                // Least squares: three equations for the offset now and three for its rate of change
+                Equations<6> sums{};
+                for (int k = 0; k <= now; k++) {
+                    const auto& [then, weight, off] = looks_[k];
+                    const double ago = then - time;
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 3; j++) {
+                            const double w = weight[i][j];
+                            sums[i][j] += w;
+                            sums[i][j + 3] += w * ago;
+                            sums[i + 3][j] += w * ago;
+                            sums[i + 3][j + 3] += w * ago * ago;
+                            sums[i][6] += w * off[j];
+                            sums[i + 3][6] += w * ago * off[j];
+                        }
+                    }
                 }
-                drift = scale(drift, 1 / spread);
-                const double time = now * interval;
-                const Ball real = fly(name_, time);
-                return {add(real.position, add(offset, scale(drift, time - middle))), add(real.velocity, drift)};
+                const auto found = solve(sums);
+                for (int i = 0; i < 3; i++) {
+                    real.position[i] += found[i];
+                    real.velocity[i] += found[i + 3];
+                }
+                return real;
             }
 
         private:
             struct Look {
-                double time, weight;
+                double time;
+                std::array<Vec3, 3> weight;
                 Vec3 off;
             };
             Throw name_;
-            double error_;
+            double error_, depth_;
             Random random_;
             std::vector<Look> looks_;
         };
@@ -439,7 +462,7 @@ namespace motion {
             const auto rows = jacobian(state);
             const auto [a, b, c, d, e, f] = metric(state.phi);
             const std::array<Vec4, 4> m{Vec4{a, b, 0, 0}, Vec4{b, c, 0, 0}, Vec4{0, 0, d, e}, Vec4{0, 0, e, f}};
-            Equations sums{};
+            Equations<4> sums{};
             for (int i = 0; i < 4; i++) {
                 for (int j = 0; j < 4; j++) {
                     sums[i][j] = m[i][j];
@@ -498,8 +521,8 @@ namespace motion {
     }
 
     Catch::Catch(const Attempt& chosen) : choices(chosen), closest(std::numeric_limits<double>::infinity()) {
-        const auto& [name, foresees, corrects, radius, error, seed] = choices;
-        Sight sight(name, error, seed);
+        const auto& [name, foresees, corrects, radius, error, depth, seed] = choices;
+        Sight sight(name, error, depth, seed);
         const auto passed = [&](const Vec3& at) {
             return at[2] < radius - ballEyeHeight || at[1] < -0.8 || norm(add(at, headBack)) < 0.1 + radius;
         };

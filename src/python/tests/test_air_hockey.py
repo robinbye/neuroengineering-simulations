@@ -254,6 +254,26 @@ def test_corrections_make_up_for_errors_in_what_is_seen():
     assert corrected >= 16 and single <= 8
 
 
+def test_the_player_makes_the_best_of_all_looks():
+    """The same estimate as weighted least squares with the errors' true covariance."""
+    error, depth, now = 0.005, 0.03, 4
+    values = run(f"""[...Array({now + 1}).keys()].flatMap(i => F.fly("wide", i * C.INTERVAL).position).concat((() => {{
+      const s = C.sight(t => F.fly("wide", t), {error}, {depth}, 7)({now}), b = F.fly("wide", {now} * C.INTERVAL);
+      return [...s.position.map((v, i) => v - b.position[i]), ...s.velocity.map((v, i) => v - b.velocity[i])]; }})())""")
+    at, found = values[:-6].reshape(-1, 3), values[-6:]
+    draws = run(f"""(() => {{ const r = C.randomiser(7); return Array.from({{ length: {3 * (now + 1)} }}, () => r()); }})()""").reshape(-1, 3)
+    rows, seen = [], []
+    for i, (p, z) in enumerate(zip(at, draws)):
+        r = np.linalg.norm(p)
+        along = np.outer(p, p) / r**2
+        size = r * (error * (np.eye(3) - along) + depth * along)
+        ago = 0.1 * (i - now)
+        rows.append(np.linalg.solve(size, np.hstack([np.eye(3), ago * np.eye(3)])))
+        seen.append(z)
+    best = np.linalg.lstsq(np.vstack(rows), np.concatenate(seen), rcond=None)[0]
+    np.testing.assert_allclose(found, best, rtol=0, atol=1e-9)
+
+
 # --- The same movements in C++, for the desktop program ---
 
 MOTION = Path(__file__).resolve().parents[2] / "threepp"
@@ -324,9 +344,9 @@ int main() {
             show(now.position); show(now.velocity); show(seemingAcceleration(now.position, now.velocity, {0, 0, -gravity}));
         }
     const std::array<Attempt, 7> attempts{{
-        {Throw::High}, {Throw::Low, Foresees::Real, true, 0.11}, {Throw::Eyes, Foresees::Real, true, 0.0335, 0.01, 3},
-        {Throw::Chest, Foresees::Real, false, 0.0335, 0.01, 2}, {Throw::Wide, Foresees::Straight}, {Throw::High, Foresees::Looks},
-        {Throw::Wide, Foresees::Real, true, 0.0335, 0.02, 5}}};
+        {Throw::High}, {Throw::Low, Foresees::Real, true, 0.11}, {Throw::Eyes, Foresees::Real, true, 0.0335, 0.01, 0.01, 3},
+        {Throw::Chest, Foresees::Real, false, 0.0335, 0.01, 0.04, 2}, {Throw::Wide, Foresees::Straight}, {Throw::High, Foresees::Looks},
+        {Throw::Wide, Foresees::Real, true, 0.0335, 0.005, 0.02, 5}}};
     for (const auto& choices : attempts) {
         const Catch c(choices);
         show(Vec4{double(c.plans.size()), c.caught.value_or(-1), c.end, c.closest});
@@ -346,8 +366,8 @@ PAGE_CATCH = """(() => {
     out.push(position, velocity, F.seemingAcceleration(position, velocity, [0, 0, -F.GRAVITY]));
   }
   const attempts = [
-    ["high", {}], ["low", { radius: 0.11 }], ["eyes", { error: 0.01, seed: 3 }], ["chest", { corrects: false, error: 0.01, seed: 2 }],
-    ["wide", { expects: "straight" }], ["high", { expects: "looks" }], ["wide", { error: 0.02, seed: 5 }],
+    ["high", {}], ["low", { radius: 0.11 }], ["eyes", { error: 0.01, seed: 3 }], ["chest", { corrects: false, error: 0.01, depth: 0.04, seed: 2 }],
+    ["wide", { expects: "straight" }], ["high", { expects: "looks" }], ["wide", { error: 0.005, depth: 0.02, seed: 5 }],
   ];
   for (const [name, choices] of attempts) {
     const c = C.attempt(name, choices);

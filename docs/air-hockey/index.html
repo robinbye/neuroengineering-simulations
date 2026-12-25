@@ -83,7 +83,7 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <label>Curves in the scene <select id="curves"><option value="sphere">Figure 6</option><option value="tilted">Figure 7</option><option value="none">None</option></select></label>
 <label><input type="checkbox" id="steady" checked> <span data-setup="watch hit ball">Path that would look steady</span><span data-setup="catch">Paths of the ball</span></label>
 <label data-setup="catch">The player expects the ball to <select id="foresees"><option value="real">fall as it really does</option><option value="straight">fly straight on, without gravity</option><option value="looks">move steadily, as it looks right now</option></select></label>
-<label data-setup="catch">Error in what is seen <select id="sight"><option value="0">none</option><option value="0.005">0.5 % of the distance</option><option value="0.01" selected>1 % of the distance</option><option value="0.02">2 % of the distance</option></select></label>
+<label data-setup="catch">Error in what is seen <select id="sight"><option value="0 0">none</option><option value="0.005 0.02">0.5 % in direction, 2 % in distance</option><option value="0.007 0.03" selected>0.7 % in direction, 3 % in distance</option><option value="0.01 0.04">1 % in direction, 4 % in distance</option><option value="0.01 0.01">1 % in both, equal in perceived space</option></select></label>
 <label data-setup="catch"><input type="checkbox" id="corrects" checked> Correct the hand every 0.1 s</label>
 <button type="button" id="again" data-setup="catch">Throw again</button>
 <label data-setup="hit">The player expects the puck to <select id="expects"><option value="real">move as it really does</option><option value="looks">go on as it looks right now</option></select></label>
@@ -150,8 +150,8 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <div data-setup="catch">
 <h2>The hand and the ball meet</h2>
 <p>This is the same throw as it is seen, placed by the direction of gaze (azimuth <i>θ</i> and elevation <i>φ</i>) and the logarithm of the distance, as in Figure 4 of the <a href="https://doi.org/10.3390/vision5020026">2021 paper</a>. Red is the ball and green is the hand, both with dots 0.1 s apart. The blue grid is the floor.</p>
-<p>The player’s errors have the same size everywhere in this space. In the room, they are proportional to the distance, so they shrink as the ball comes closer. This is one reason why corrections help: a later look is a better one, and leaves less to predict.</p>
-<p>We let the program make 100 of each throw with an error of 1 %. With corrections, the player caught 373 of the 500 balls. With only one movement, decided at the start, it was 35.</p>
+<p>In the room, the player’s errors are proportional to the distance, so they shrink as the ball comes closer. In this space, their size stays the same, but they are larger in depth than in the other two directions, because people see where something is better than how far away it is. This is one reason why corrections help: a later look is a better one, and leaves less to predict.</p>
+<p>We let the program make 100 of each throw with an error of 0.7 % in direction and 3 % in distance. With corrections, the player caught 387 of the 500 balls. With only one movement, decided at the start, it was 43.</p>
 <p>Seeing is not enough, however. A player who does not expect gravity, or who expects the ball to go on as it looks at each moment, caught none of 200, even with corrections. The prediction then lags behind the ball.</p>
 </div>
 <div data-setup="watch hit">
@@ -177,7 +177,7 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <li><strong>When and how to catch:</strong> the hand could reach the ball at many moments and, each time, with the elbow at many heights. The 2015 and 2021 papers propose that movements take the least muscular effort, so the player here chooses the catch with the least squared acceleration, measured in the kinetic-energy metric. <a href="https://doi.org/10.1523/JNEUROSCI.4334-06.2007">Biess, Liebermann and Flash (2007)</a> predicted arm postures for pointing in a similar way, with the shortest geodesic. The hand stays at least 20 cm in front of the shoulder, the elbow stays out of the chest, and movements that need a top speed of more than about 6 m/s are left out. These limits are ours.</li>
 <li><strong>Corrections:</strong> as in the 2015 paper, a submovement is planned in 0.1 s while the previous one is carried out. A new one starts with the speed that the hand has. The papers plan the acceleration along geodesic coordinate lines. Here they are the geodesics that meet at the goal, which gives the exact least only when the hand already moves along one of them.</li>
 <li><strong>Weight of the arm:</strong> as the papers argue, the muscles that hold the arm up do the same work on every path between two postures, so they do not change which path is the easiest. They are left out.</li>
-<li><strong>Errors in what is seen:</strong> each look has a random error that is equally large everywhere in perceived space, which means a fixed share of the real distance. The player uses all looks so far. The size of the error and the 5 cm that the palm forgives are our choices, and the number of catches depends on them.</li>
+<li><strong>Errors in what is seen:</strong> each look has a random error, which is a fixed share of the distance. In direction, people are off by about 0.2 to 0.6° (<a href="https://doi.org/10.1007/s002210050525">van Beers et al., 1998</a>), or 0.3 to 1 % of the distance. How far away something is, they judge less well: the angle between the two eyes is known to about 2 % (<a href="https://doi.org/10.1016/j.visres.2024.108501">Ranson et al., 2025</a>), and reaching with both eyes open varies by about 4 % (<a href="https://doi.org/10.1037/0096-1523.24.1.145">Bingham and Pagano, 1998</a>). These were things at rest and mostly within reach. We found no good measurement for a flying ball, so using the same shares there is a guess. The last choice in the list is an error that is equally large everywhere in perceived space, in every direction. The player uses all looks so far and trusts the direction more than the distance. The 5 cm that the palm forgives are our choice, and the number of catches depends on all of this.</li>
 <li><strong>Length of the curves:</strong> the paper follows them for a fixed time from 5 m. Here the time is scaled with the distance, so that the curves always cover the same angle.</li>
 </ul>
 </section>
@@ -199,10 +199,10 @@ footer { padding-top: 16px; padding-bottom: 40px; color: var(--soft); font-size:
 <script src="geometry.js?v=2ba305ed"></script>
 <script src="arm.js?v=ccba0b62"></script>
 <script src="flight.js?v=07e3fcfa"></script>
-<script src="arm3d.js?v=695f17f2"></script>
-<script src="catch.js?v=04dab0e3"></script>
+<script src="arm3d.js?v=c2284caa"></script>
+<script src="catch.js?v=cd6bd4bb"></script>
 <script src="room.js?v=b561884a"></script>
 <script src="figures.js?v=5fb43814"></script>
-<script src="page.js?v=b3b90364"></script>
+<script src="page.js?v=1916b8f1"></script>
 </body>
 </html>
