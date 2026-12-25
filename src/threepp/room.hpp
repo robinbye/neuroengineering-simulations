@@ -5,6 +5,7 @@
 #define AIR_HOCKEY_ROOM_HPP
 
 #include "threepp/core/InstancedBufferGeometry.hpp"
+#include "threepp/lights/SpotLight.hpp"
 #include "threepp/threepp.hpp"
 
 #include <array>
@@ -52,21 +53,27 @@ public:
     enum Line { Thin, Thick, Gaze, Real, Steady, Reach, LineCount };
     enum Beads { RealBeads, SteadyBeads, BeadsCount };
     enum View { Outside, Eye };
+    /// Watching the puck, hitting it, or watching a ball in the air without a table.
+    enum Scenery { Watching, Playing, Throwing };
+    enum Arrow { Seeming, Gravity, ArrowCount };
 
     Room(threepp::GLRenderer& renderer, Picture floor, Picture field);
 
-    void arrange(float eyeHeight, const TableSize& size, const threepp::Vector3& centre, bool playing, const ArmSize& arm);
+    void arrange(float eyeHeight, const TableSize& size, const threepp::Vector3& centre, Scenery scenery, const ArmSize& arm);
+    /// The machine that throws the ball, which leaves it at `mouth`.
+    void placeMachine(const threepp::Vector3& mouth, const threepp::Vector3& direction, float ballRadius);
 
+    /// Moves the puck, or the ball.
     void movePuck(const threepp::Vector3& at);
     /// The light curves have 36 lines, and every ninth one is thick.
-    static constexpr int fanDotCapacity = 36 * 24;
+    static constexpr int fanDotCapacity = 36 * 48;
     void setLine(Line line, const float* values, int segments) { lines_[line]->set(values, segments); }
     void setBeads(Beads beads, const float* values, int count);
     /// Dots on the light curves, as x, y, z and the number of the curve that each is on.
     void setFanDots(const float* values, int count);
     void poseArm(const threepp::Vector3& shoulder, const threepp::Vector3& elbow, const threepp::Vector3& hand);
     void markSpot(const std::optional<threepp::Vector3>& at, float radius);
-    void setPull(const std::optional<threepp::Vector3>& pull);
+    void setArrow(Arrow which, const std::optional<threepp::Vector3>& arrow);
 
     void aim(View view, const threepp::Vector3& from, const threepp::Vector3& to);
     /// `left` is the distance from the left edge of the window, for two views side by side.
@@ -80,6 +87,10 @@ public:
 private:
     struct Limb;
     struct PlayingArm;
+    struct Pointer {
+        std::shared_ptr<threepp::Group> group;
+        std::shared_ptr<threepp::Mesh> shaft, head;
+    };
 
     std::shared_ptr<threepp::Group> table(const TableSize& size, bool withMallets);
     std::shared_ptr<threepp::Group> observer(float floor, bool playing) const;
@@ -89,16 +100,17 @@ private:
     std::shared_ptr<threepp::Texture> field_;
     std::shared_ptr<threepp::Scene> scene_ = threepp::Scene::create();
     std::shared_ptr<threepp::Group> place_ = threepp::Group::create();// moves with the table when the eyes do
-    std::shared_ptr<threepp::Group> walls_, furniture_, rim_, person_;
-    std::shared_ptr<threepp::Mesh> puck_, spot_, shaft_, head_;
-    std::shared_ptr<threepp::Group> pull_ = threepp::Group::create();
+    std::shared_ptr<threepp::Group> walls_, furniture_, rim_, person_, machine_;
+    std::shared_ptr<threepp::Mesh> puck_, ball_, spot_;
+    std::shared_ptr<threepp::SpotLight> lamp_;
+    std::array<Pointer, ArrowCount> arrows_;
     std::shared_ptr<PlayingArm> arm_;
     std::array<std::unique_ptr<Ribbons>, LineCount> lines_;
     std::array<std::shared_ptr<threepp::InstancedMesh>, BeadsCount> beads_;
     std::shared_ptr<threepp::InstancedMesh> fanDots_;
     std::array<std::shared_ptr<threepp::PerspectiveCamera>, 2> cameras_;
     float scale_ = 0;
-    bool playing_ = false;
+    Scenery scenery_ = Watching;
 };
 
 #endif// AIR_HOCKEY_ROOM_HPP

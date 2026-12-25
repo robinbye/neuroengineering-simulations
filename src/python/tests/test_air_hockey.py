@@ -26,9 +26,10 @@ POINTS = [[0, 5, 0], [0, 5 / 2**0.5, 5 / 2**0.5],
 
 
 def run(expression):
-    """Value of a JavaScript expression that uses the page's Geometry as G and Arm as A."""
+    """Value of a JavaScript expression that uses the page's Geometry as G, Arm as A and Flight as F."""
     script = f"const G = require({json.dumps(str(GEOMETRY))});" \
              f"const A = require({json.dumps(str(GEOMETRY.with_name('arm.js')))});" \
+             f"const F = require({json.dumps(str(GEOMETRY.with_name('flight.js')))});" \
              f"console.log(JSON.stringify({expression}))"
     done = subprocess.run([NODE, "-e", script], capture_output=True, text=True, check=True)
     return np.array(json.loads(done.stdout), float)
@@ -116,6 +117,54 @@ def test_player_scores_unless_misled_by_the_perceived_speed(scale):
     knows, looks = run(rounds % "real"), run(rounds % "looks")
     assert knows[:, :2].all() and (knows[:, 2] == 0).all()
     assert not looks[:, :2].any() and (looks[:, 2] > 0.3).all()
+
+
+# --- The ball in the air ---
+
+THROWS = ["lob", "fast", "past", "eyes"]
+
+
+def throw(name, steps=2001):
+    """Times, positions and velocities of the page's ball."""
+    end = float(run(f"F.duration('{name}')"))
+    states = run(f"Array.from({{length: {steps}}}, (_, i) => F.ball('{name}', {end} * i / {steps - 1}))"
+                 ".map(s => [...s.position, ...s.velocity])")
+    return np.linspace(0, end, steps), states[:, :3], states[:, 3:]
+
+
+@pytest.mark.parametrize("name", THROWS)
+def test_ball_falls_freely_and_stays_in_the_room(name):
+    t, position, velocity = throw(name)
+    np.testing.assert_allclose(np.gradient(velocity, t, axis=0), np.tile([0, 0, -9.81], (len(t), 1)), atol=1e-6)
+    np.testing.assert_allclose(np.gradient(position, t, axis=0)[1:-1], velocity[1:-1], atol=1e-6)
+    assert (position[:, 2] > -1.6).all() and (np.linalg.norm(position, axis=1) >= 0.5 - 1e-6).all()
+
+
+@pytest.mark.parametrize("name", THROWS)
+def test_seeming_acceleration_is_the_covariant_acceleration(name):
+    # In the angles and the logarithm of the distance, from the Python model's own
+    # geodesic equation: the ball's acceleration minus that of a geodesic.
+    _, position, velocity = throw(name, 9)
+    for p, v in zip(position, velocity):
+        page = run(f"F.seemingAcceleration({p.tolist()}, {v.tolist()}, [0, 0, -9.81])")
+        geodesic = cartesian_rhs(0, np.concatenate([p, v]))[3:]
+        np.testing.assert_allclose(page, np.array([0, 0, -9.81]) - geodesic, atol=1e-9)
+        extra = page - [0, 0, -9.81]
+        assert np.linalg.norm(extra) == pytest.approx(v @ v / np.linalg.norm(p))
+
+
+def test_gravity_cancels_for_a_ball_that_will_hit_the_eyes():
+    distance = 6
+    for angle in np.radians([20, 45, 70]):
+        speed = np.sqrt(distance * 9.81 / np.sin(2 * angle))  # back at eye level at the eyes
+        velocity = [0, float(-speed * np.cos(angle)), float(speed * np.sin(angle))]
+        x, y, z = run(f"F.seemingAcceleration([0, {distance}, 0], {velocity}, [0, 0, -9.81])")
+        assert abs(x) < 1e-9 and abs(z) < 1e-9
+        assert y == pytest.approx(-9.81 / np.tan(2 * angle), abs=1e-9)
+    # The page's throw at 45 degrees
+    start = run("F.launch('eyes')")
+    assert start[2] == pytest.approx(-start[1])
+    np.testing.assert_allclose(run("F.seemingAcceleration(F.MOUTH, F.launch('eyes'), [0, 0, -9.81])"), 0, atol=1e-9)
 
 
 # --- The same movements in C++, for the desktop program ---

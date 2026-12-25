@@ -216,8 +216,9 @@ const Figures = (() => {
   }
 
 
-  function drawPerceived(view, { size, centre, point, trail, marks, azimuth, elevation, ratio }) {
-    const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, 0.2]], azimuth, elevation, 48 * ratio);
+  /** The table or, with a ball, the floor, and what moves above it. */
+  function drawPerceived(view, { size, centre, point, trail, marks, ball, azimuth, elevation, ratio }) {
+    const box = projector(view, [[-1.5, 1.5], [-1, size.scale > 1 ? 2 : 1], [-1.4, ball ? 0.6 : 0.2]], azimuth, elevation, 48 * ratio);
     const { halfWidth: hw, halfLength: hl, puckRadius } = size;
     const on = (x, y) => box.to(perceived(Geometry.add(centre, [x, y, 0])));
     background(view, [size, centre, trail, azimuth, elevation, ratio], (still) => {
@@ -229,10 +230,16 @@ const Figures = (() => {
       still.fillStyle = "rgb(31 95 191 / .1)";
       still.fill();
       for (let i = 1; i < 7; i++) stroke(still, line(-hw + square * i, -hl, -hw + square * i, hl), "rgb(31 95 191 / .5)", ratio);
-      for (let i = 1; i < 14; i++) stroke(still, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 ? 1.8 : 1) * ratio);
+      for (let i = 1; i < 14; i++) stroke(still, line(-hw, -hl + square * i, hw, -hl + square * i), i === 7 && !ball ? "#c8202f" : "rgb(31 95 191 / .5)", (i === 7 && !ball ? 1.8 : 1) * ratio);
       stroke(still, trail.map((p) => box.to(perceived(p))), "rgb(224 31 53 / .55)", 1.4 * ratio);
     });
     dotAll(view, marks.map((p) => box.to(perceived(p))), 2.6 * ratio, "#a3122a");
+    if (ball) { // directions and ln r stretch a small ball equally, so it stays round
+      const below = Array.from({ length: 21 }, (_, i) => [point[0], point[1], point[2] + (centre[2] - point[2]) * i / 20]);
+      stroke(view, below.map((p) => box.to(perceived(p))), "#9aa1ad", ratio);
+      dot(view, box.to(perceived(point)), Math.max(3 * ratio, ball / Geometry.norm(point) * box.k), PUCK);
+      return;
+    }
     const [px, py] = Geometry.add(point, Geometry.scale(centre, -1));
     const ring = Array.from({ length: 49 }, (_, i) => on(px + puckRadius * Math.cos(i * Math.PI / 24), py + puckRadius * Math.sin(i * Math.PI / 24)));
     stroke(view, ring, PUCK, ratio, true);
@@ -279,6 +286,48 @@ const Figures = (() => {
       stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
       dot(view, [x(now), y(1)], 4.5 * ratio, INK);
       dot(view, [x(now), y(at)], 5.5 * ratio, SEEN);
+    }
+  }
+
+  /** Strength of the ball's acceleration during its flight, in m/s^2. */
+  function drawAcceleration(view, { curves, now, period, ratio }) {
+    const { width, height } = view.canvas;
+    const [left, right, top, bottom] = [44 * ratio, 12 * ratio, 28 * ratio, 42 * ratio];
+    const highest = 40;
+    const x = (t) => left + t / period * (width - left - right);
+    const y = (v) => height - bottom - v / highest * (height - top - bottom);
+    background(view, [curves, period, ratio], (still) => {
+      still.font = `${13 * ratio}px ${FONT}`;
+      still.textBaseline = "middle";
+      for (let v = 0; v <= highest; v += 10) {
+        stroke(still, [[left, y(v)], [width - right, y(v)]], v ? "#e6e8eb" : "#333", ratio);
+        still.fillStyle = "#555b66";
+        still.textAlign = "right";
+        still.fillText(String(v), left - 8 * ratio, y(v));
+      }
+      still.textAlign = "center";
+      for (let t = 0; t <= period + 1e-9; t += period > 0.7 ? 0.2 : 0.1) still.fillText(String(Math.round(t * 10) / 10), x(t), height - bottom + 14 * ratio);
+      still.fillText("time (s, real time)", (left + width - right) / 2, height - 10 * ratio);
+      still.textAlign = "left";
+      still.font = `600 ${14 * ratio}px ${FONT}`;
+      let at = left;
+      for (const { name, colour, values } of curves) {
+        still.save();
+        still.beginPath();
+        still.rect(left, top, width - left - right, height - top - bottom + 2 * ratio);
+        still.clip();
+        stroke(still, values.map((v, i) => [x(period * i / (values.length - 1)), y(v)]), colour, 2.5 * ratio);
+        still.restore();
+        still.fillStyle = colour;
+        still.fillText(name, at, 12 * ratio);
+        at += still.measureText(name).width + 18 * ratio;
+      }
+    });
+    if (now > period) return;
+    stroke(view, [[x(now), top], [x(now), height - bottom]], "#9aa1ad", ratio);
+    for (const { colour, values } of curves) {
+      const v = values[Math.round(now / period * (values.length - 1))];
+      if (v <= highest) dot(view, [x(now), y(v)], 5 * ratio, colour);
     }
   }
 
@@ -380,5 +429,5 @@ const Figures = (() => {
     view.restore();
   }
 
-  return { drawFan, drawPerceived, drawChart, drawArmAbove, drawJoints };
+  return { drawFan, drawPerceived, drawChart, drawAcceleration, drawArmAbove, drawJoints };
 })();

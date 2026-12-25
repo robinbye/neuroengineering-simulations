@@ -6,11 +6,11 @@ The same code becomes two things:
 
 * **The web page.** Emscripten compiles it to WebAssembly, which runs in the browser.
 * **A desktop program** with its own window. It shows the scene and the view through the
-  observer's eyes, with both setups, but not the figures below them on the page.
+  observer's eyes, with the two puck setups. The thrown ball and the figures are only on the page.
 
 | File | What it does |
 |---|---|
-| `room.hpp`, `room.cpp` | The room, the table, the observer, the arm and the puck |
+| `room.hpp`, `room.cpp` | The room, the table, the observer, the arm, the puck, the ball and the machine that throws it |
 | `web.cpp` | The functions that the page calls, through `docs/air-hockey/room.js` |
 | `desktop.cpp` | The desktop program: time, text, keys and mouse |
 | `motion.hpp`, `motion.cpp` | For the desktop program: how the puck and the arm move, and how the puck looks |

@@ -77,6 +77,7 @@ namespace {
         explicit Program(Canvas& canvas)
             : canvas_(canvas), renderer_(canvas), room_(renderer_, floorboards(1024), playingField(1024)) {
             writeLabels();
+            room_.setArrow(Room::Gravity, std::nullopt);// for the ball, which only the page has
             arrange();
             listen();
         }
@@ -139,7 +140,7 @@ namespace {
             const double eyes = hitting_ ? motion::playerEyeHeight : eyeHeight_;
             room_.arrange(static_cast<float>(eyes),
                           {static_cast<float>(size_.scale), static_cast<float>(size_.halfWidth), static_cast<float>(size_.halfLength), static_cast<float>(size_.height)},
-                          vector(centre()), hitting_,
+                          vector(centre()), hitting_ ? Room::Playing : Room::Watching,
                           {static_cast<float>(motion::upperArm), static_cast<float>(motion::forearm), static_cast<float>(motion::armHeight)});
         }
 
@@ -252,7 +253,7 @@ namespace {
             updatePaths(point, velocity);
             updateArm();
             // The arrow's length is the perceived size of the seeming acceleration, scaled to fit.
-            room_.setPull(!game_ && arrow_ && motion::norm(seeming) > 0 ? std::optional(vector(motion::scale(seeming, 0.13 / r))) : std::nullopt);
+            room_.setArrow(Room::Seeming, !game_ && arrow_ && motion::norm(seeming) > 0 ? std::optional(vector(motion::scale(seeming, 0.13 / r))) : std::nullopt);
 
             aim(left, height);
             const float thickness = canvas_.contentScale();
