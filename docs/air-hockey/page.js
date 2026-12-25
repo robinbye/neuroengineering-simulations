@@ -94,6 +94,8 @@
     return Math.max(0, longest);
   }
 
+  const shown = (id) => canvases[id].visible || $("curves").value === id;
+
   function scene() {
     const centre = centreNow();
     const { position, velocity } = puckAt(state.time);
@@ -102,8 +104,8 @@
     const { r } = G.gaze(point);
     return {
       centre, point, velocity: v, r,
-      sphere: fanCurves("normal", point, SPHERE_TIME * r),
-      tilted: fanCurves($("plane").value, point, TILTED_TIME * r),
+      sphere: shown("sphere") ? fanCurves("normal", point, SPHERE_TIME * r) : null,
+      tilted: shown("tilted") ? fanCurves($("plane").value, point, TILTED_TIME * r) : null,
     };
   }
 
@@ -135,17 +137,22 @@
     const speed = G.norm(velocity);
     const outward = speed ? G.dot(seeming, point) / r / G.norm(seeming) : 0;
     const where = !speed ? "none" : outward < -0.5 ? "towards the observer" : outward > 0.5 ? "away from the observer" : "mostly across the line of sight";
-    $("real-size").textContent = `${Math.round(200 * state.size.puckRadius)} cm`;
-    $("real-distance").textContent = `${number(r, 2)} m`;
-    $("seen-distance").textContent = `ln r = ${number(Math.log(r), 2)}`;
-    $("seen-size").textContent = times;
-    $("real-speed").textContent = speed ? `${number(speed, 1).replace(".0", "")} m/s` : "still";
-    $("seen-speed").textContent = speed ? times : "still";
-    $("seen-pull").textContent = where;
+    write("real-size", `${Math.round(200 * state.size.puckRadius)} cm`);
+    write("real-distance", `${number(r, 2)} m`);
+    write("seen-distance", `ln r = ${number(Math.log(r), 2)}`);
+    write("seen-size", times);
+    write("real-speed", speed ? `${number(speed, 1).replace(".0", "")} m/s` : "still");
+    write("seen-speed", speed ? times : "still");
+    write("seen-pull", where);
     const side = 90 - theta * 180 / Math.PI;
     const down = -phi * 180 / Math.PI;
-    $("gaze").textContent = `${number(Math.abs(down), 0)}° down, ${number(Math.abs(side), 0)}° to the ${side < 0 ? "left" : "right"}`;
-    $("clock").textContent = `${number(state.time, 2)} s`;
+    write("gaze", `${number(Math.abs(down), 0)}° down, ${number(Math.abs(side), 0)}° to the ${side < 0 ? "left" : "right"}`);
+    write("clock", `${number(state.time, 2)} s`);
+  }
+
+  /** Text is replaced only when it changes, because each change costs a new page layout. */
+  function write(id, text) {
+    if ($(id).textContent !== text) $(id).textContent = text;
   }
 
   function fit({ element }) {
@@ -154,6 +161,8 @@
     if (element.width !== w || element.height !== h) [element.width, element.height] = [w, h];
     return ratio;
   }
+
+  let whole = {}; // the path that is shown in perceived space and in the chart
 
   function drawFigures(now) {
     const outline = tableOutline(now.centre);
@@ -168,21 +177,26 @@
     const [from, to] = span();
     const free = (t) => (game ? puckAt(t) : G.puck(state.path, t, state.size)); // also while the puck is held
     const at = (t) => G.add(now.centre, [...free(t).position, 0]);
-    const along = (n) => Array.from({ length: n + 1 }, (_, i) => at(from + (to - from) * i / n));
+    // The whole path changes only with the setup, not with the puck.
+    const key = JSON.stringify([state.setup, state.path, state.size, now.centre, from, $("expects").value]);
+    if (whole.key !== key) {
+      const points = Array.from({ length: 321 }, (_, i) => at(from + (to - from) * i / 320));
+      whole = { key, points, samples: points.map((p) => G.REFERENCE / G.norm(p)) };
+    }
     // Marks on the stretch behind and ahead of the puck, without the rest of the round.
     const marks = state.held ? [] : Array.from({ length: 16 }, (_, i) => state.time + (i - 7.5) * MARK_STEP)
       .filter((t) => !game || (t >= from && t <= to)).map(at);
     if (canvases.perceived.visible) {
       const ratio = fit(canvases.perceived);
       Figures.drawPerceived(canvases.perceived.view, {
-        size: state.size, centre: now.centre, point: now.point, trail: along(320), marks, ratio,
+        size: state.size, centre: now.centre, point: now.point, trail: whole.points, marks, ratio,
         azimuth: rad(state.perceivedView[0]), elevation: rad(state.perceivedView[1]),
       });
     }
     if (canvases.chart.visible) {
       const ratio = fit(canvases.chart);
       Figures.drawChart(canvases.chart.view, {
-        samples: along(320).map((p) => G.REFERENCE / G.norm(p)), now: state.time - from, period: to - from, ratio,
+        samples: whole.samples, now: state.time - from, period: to - from, ratio,
         held: state.held ? G.REFERENCE / now.r : 0,
       });
     }
@@ -223,7 +237,7 @@
     else if (t >= round.decided) text = "Waiting, because the puck still looks slow.";
     if (t >= round.hitTime && late > 0.01) text = `Missed: the hand comes ${number(late, 2)} s too late.`;
     if (round.struck !== null && late < 0.01 && t >= round.struck) text = round.result === "goal" && t >= round.goalTime ? "Goal!" : "Hit.";
-    if ($("verdict").textContent !== text) $("verdict").textContent = text;
+    write("verdict", text);
   }
 
   function label(view, text, [x, y], ratio, align = "center") {
@@ -254,7 +268,8 @@
     const curves = $("curves").value;
     const seeming = G.illusoryAcceleration(now.point, now.velocity);
     room.update({
-      point: now.point, curves: curves === "none" ? [] : now[curves].curves, ...pathsAhead(now),
+      point: now.point, curves: curves === "none" ? [] : now[curves].curves,
+      dots: curves === "none" ? [] : now[curves].dots, ...pathsAhead(now),
       // The arrow's length is the perceived size of the seeming acceleration, scaled to fit.
       pull: !game && $("pull").checked && G.norm(seeming) > 0 ? G.scale(seeming, 0.13 / now.r) : null,
       ...(game ? armInScene(now) : {}),
@@ -279,10 +294,10 @@
 
   function draw() {
     const now = scene();
-    writeNumbers(now);
     drawRoom(now);
     drawFigures(now);
     drawArm(now);
+    writeNumbers(now);
     verdict();
     $("time").value = Math.round(1000 * state.time / period());
     $("time").setAttribute("aria-valuetext", `${state.time.toFixed(2)} seconds`);

@@ -56,8 +56,11 @@ const Geometry = (() => {
     const turn = add(scale(velocity, 1 / r), scale(u, -growth));
     const rate = norm(turn);
     const n = rate > 1e-14 ? scale(turn, 1 / rate) : [0, 0, 0];
-    return times.map((t) => scale(
-      add(scale(u, Math.cos(rate * t)), scale(n, Math.sin(rate * t))), r * Math.exp(growth * t)));
+    return times.map((t) => { // written out, because the page does this thousands of times a frame
+      const far = r * Math.exp(growth * t);
+      const [c, s] = [far * Math.cos(rate * t), far * Math.sin(rate * t)];
+      return [c * u[0] + s * n[0], c * u[1] + s * n[1], c * u[2] + s * n[2]];
+    });
   }
 
   /** Length of a small step or a velocity at `point`, as perceived (Equation 7). */
