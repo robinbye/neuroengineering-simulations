@@ -4,7 +4,7 @@
     python studies/recorded_reaches/download.py --free   # A as well
 
 Data set A lies in EEG files of 16 GB in total. They are read as a stream and only
-the position of the hand is kept (about 20 MB), so little disk space is needed.
+the position of the hand is kept (about 10 MB), so little disk space is needed.
 """
 
 from __future__ import annotations

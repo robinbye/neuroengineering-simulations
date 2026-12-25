@@ -11,6 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import minimize
 from scipy.stats import wilcoxon
 
 from geodesics.arm import Arm
@@ -104,6 +105,9 @@ def errors_over_setups(model, path, human):
     out = []
     for s in setups():
         p = path + middle(s)
+        if np.linalg.norm(p, axis=-1).max() > s[2] * (human.l1 + human.l2) - 0.02:
+            out.append(np.full(len(p), np.nan))  # the arm would have to be stretched out
+            continue
         out.append(error(p, predict(model, resized(human, s[2]), p[:, 0], p[:, -1], 12)))
     return np.array(out).T
 
@@ -169,6 +173,8 @@ def person_free(person):
     for factor in (0.5, 2.0):
         result[f"score forearm x{factor}"] = score_free(
             path, condition, heavier_forearm(HUMAN, factor))
+    # Added after the first results: a mirrored recording should follow the arm less.
+    result["score mirrored"] = score_free(path * [-1, 1], condition)
     # The whole range of shoulder positions, nothing chosen.
     average = mean_paths(path, condition)
     straight = error(average, hand_line(average[:, 0], average[:, -1])).mean()
@@ -210,9 +216,6 @@ def person_free(person):
         result[f"simulated {model}"] = score_free(fake[ok] - middle(truth), condition[ok])
     # Timing.
     result["timing"] = timing(m["progress"], predict_progress(path))
-    profile = [sideways(path[(d == x) & (out == o)]).mean(0).tolist()
-               for x in ("right", "up", "left", "down") for o in (True, False)]
-    result["profile"] = profile
     return result
 
 
@@ -255,7 +258,7 @@ class PendulumAndArm:
 
     def metric(self, xy):
         """2 x 2 inertia felt at the hand, for positions (n, 2)."""
-        total = np.linalg.inv(np.zeros((len(xy), 2, 2)) + np.eye(2)) * 0
+        total = np.zeros((len(xy), 2, 2))
         # The person sits opposite the pendulum, so their frame is turned by half a turn.
         for arm, r in ((PENDULUM, xy), (HAND_ON_HANDLE, self.shoulder - xy)):
             q = joint_angles(arm, r)
@@ -269,9 +272,8 @@ class PendulumAndArm:
             total = total + np.swapaxes(inv, 1, 2) @ m @ inv
         return total
 
-    def path(self, a, b, points=61, rounds=4000):
-        """Shortest path in this metric, by relaxation of a chain of points."""
-        from scipy.optimize import minimize
+    def path(self, a, b, points=61):
+        """Shortest path in this metric, as a straight line plus six sine waves."""
         s = np.linspace(0, 1, points)[:, None]
         base = a * (1 - s) + b * s
         modes = np.sin(np.pi * np.arange(1, 7) * s)  # six sine waves per axis
@@ -348,6 +350,9 @@ def arm_added(average_paths):
     out = []
     for x in (-0.25, -0.10, 0.05):
         for y in (0.60, 0.70):
+            farthest = np.linalg.norm(TARGETS - (x, y), axis=1).max()
+            if farthest > HAND_ON_HANDLE.l1 + HAND_ON_HANDLE.l2 - 0.02:
+                continue  # this shoulder cannot reach all targets
             both = PendulumAndArm((x, y))
             ideal = even_spacing([both.path(TARGETS[a], TARGETS[b]) for a, b in PAIRS])
             alone = predict("geodesic", PENDULUM, *(TARGETS[[p[i] for p in PAIRS]]
@@ -398,11 +403,12 @@ def main():
         group = [p for p in obj if p["group"] == g]
         result["summary"][f"object group {g}"] = {k: summary(group, k, rng) for k in keys}
     if free:
-        keys += ["score forearm x0.5", "score forearm x2.0"]
+        keys += ["score forearm x0.5", "score forearm x2.0", "score mirrored"]
         result["summary"]["free"] = {k: summary(free, k, rng) for k in keys}
     result["arm added"] = arm_added(
         [np.mean([p["average"] for p in obj if p["group"] == g], axis=0) for g in (1, 2)])
-    (HERE / "results.json").write_text(json.dumps(result))
+    (HERE / "results.json").write_text(json.dumps(
+        json.loads(json.dumps(result), parse_float=lambda v: float(f"{float(v):.5g}"))))
     print(json.dumps(result["summary"], indent=1))
 
 

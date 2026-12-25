@@ -104,3 +104,10 @@ Made while reading the data, before any model was compared with a recording:
   the 2015 paper are left to choose. The marker sat on the index finger, so the
   hand is taken to be 0.43 m from the elbow instead of 0.345 m; the inertia is
   unchanged.
+
+Made after the first run of the comparison:
+
+* A shoulder position is skipped if the arm would have to stretch to within 2 cm of
+  its full length to reach a target. A first trial on one person showed missing values there.
+* A mirrored version of data set A was added as a control, because the
+  camera's orientation is not stated and a curve could match the arm by chance.
